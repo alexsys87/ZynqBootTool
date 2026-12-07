@@ -9,6 +9,10 @@ namespace ZynqBootTool.Core.Tests;
 /// </summary>
 public sealed class BootImageTests
 {
+    private static readonly string[] ZynqNames = { "fsbl.elf", "system.bit", "u-boot.elf", "data.bin", "system.dtb" };
+    private static readonly string[] ZynqMPNames = { "fsbl_a53.elf", "zu.bit", "bl31.elf", "app64.elf", "system.dtb" };
+    private static readonly string[] EditedNames = { "fsbl.elf", "u-boot.elf", "system.bit", "system.dtb" };
+
     private static string Fixture(params string[] parts) =>
         RepoFiles.Get(["tests", "ZynqBootTool.Core.Tests", "Fixtures", .. parts]);
 
@@ -63,7 +67,7 @@ public sealed class BootImageTests
     {
         var image = BootImageReader.Read(File.ReadAllBytes(Fixture("zynq", "expected.bin"))).Image;
 
-        Assert.Equal(new[] { "fsbl.elf", "system.bit", "u-boot.elf", "data.bin", "system.dtb" }, image.Partitions.Select(p => p.ImageName));
+        Assert.Equal(ZynqNames, image.Partitions.Select(p => p.ImageName));
         Assert.True(image.Partitions[0].IsBootloader);
         Assert.Equal(PartitionKind.Bitstream, PartitionContent.Detect(image.Arch, image.Partitions[1]));
         Assert.Equal(0x04000000UL, image.Partitions[2].ExecAddress);
@@ -84,7 +88,7 @@ public sealed class BootImageTests
         Assert.NotNull(image.PmuFirmware);
         Assert.Equal(ElfFile.Parse(File.ReadAllBytes(Fixture("zynqmp", "pmufw.elf"))).Combine().Data, image.PmuFirmware);
         var images = image.GetImages();
-        Assert.Equal(new[] { "fsbl_a53.elf", "zu.bit", "bl31.elf", "app64.elf", "system.dtb" }, images.Select(i => i.Name));
+        Assert.Equal(ZynqMPNames, images.Select(i => i.Name));
         Assert.Equal(2, images[2].Partitions.Count);
         Assert.Equal(0x08000010UL, images[3].Partitions[0].ExecAddress);
         Assert.Equal(0xFFFFFFFFUL, images[1].Partitions[0].LoadAddress);
@@ -145,7 +149,7 @@ public sealed class BootImageTests
         var bytes = BootImageWriter.Write(image).Bytes;
         var back = BootImageReader.Read(bytes).Image;
         Assert.Empty(back.Warnings);
-        Assert.Equal(new[] { "fsbl.elf", "u-boot.elf", "system.bit", "system.dtb" }, back.Partitions.Select(p => p.ImageName));
+        Assert.Equal(EditedNames, back.Partitions.Select(p => p.ImageName));
         Assert.Equal(newDtb, back.Partitions[3].Data);
         Assert.Equal(0x8000L, back.Partitions[3].Offset);
     }
