@@ -8,6 +8,8 @@ namespace ZynqBootTool.Core.Tests;
 /// <summary>Device trees, FIT and uImage inside boot images (code shared with ItbEditor); references made by dtc and mkimage.</summary>
 public sealed class DeviceTreeTests
 {
+    private static readonly string[] ZynqTrees = { "system.dtb", "image.ub → fdt-1" };
+
     private static string Fixture(params string[] parts) =>
         RepoFiles.Get(["tests", "ZynqBootTool.Core.Tests", "Fixtures", .. parts]);
 
@@ -17,7 +19,7 @@ public sealed class DeviceTreeTests
     public void Find_ListsDtbPartitionsAndFitDeviceTrees()
     {
         var trees = DeviceTrees.Find(Load("zynq"));
-        Assert.Equal(new[] { "system.dtb", "image.ub → fdt-1" }, trees.Select(t => t.DisplayName));
+        Assert.Equal(ZynqTrees, trees.Select(t => t.DisplayName));
         Assert.Equal(File.ReadAllBytes(Fixture("zynq", "system.dtb")), DeviceTrees.Read(trees[0]));
         Assert.Equal(File.ReadAllBytes(Fixture("zynq", "system.dtb")), DeviceTrees.Read(trees[1]));
     }
