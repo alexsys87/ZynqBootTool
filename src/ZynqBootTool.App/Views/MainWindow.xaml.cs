@@ -49,7 +49,7 @@ public partial class MainWindow : FluentWindow
     {
         if (_session.IsDirty && !App.IsSmokeTest &&
             System.Windows.MessageBox.Show(this, Localization.Loc.Get("Confirm_CloseMessage"), "ZynqBootTool",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes)
         {
             e.Cancel = true;
             return;
