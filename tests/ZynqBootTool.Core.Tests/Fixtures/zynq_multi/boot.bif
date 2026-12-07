@@ -1,0 +1,6 @@
+the_ROM_image:
+{
+  [bootloader]fsbl.elf
+  [partition_owner=uboot]fsbl.elf
+  u-boot.elf
+}

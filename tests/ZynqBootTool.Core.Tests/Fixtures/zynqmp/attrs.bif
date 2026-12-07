@@ -1,0 +1,8 @@
+the_ROM_image:
+{
+  [boot_device] qspi32
+  [bootloader, destination_cpu=r5-0]fsbl32.elf
+  [destination_cpu=r5-1]fsbl32.elf
+  [destination_cpu=a53-1, exception_level=el-1, trustzone=secure, partition_owner=uboot, early_handoff, load=0x200000, startup=0x200100]data.bin
+  [offset=0x20000]system.dtb
+}

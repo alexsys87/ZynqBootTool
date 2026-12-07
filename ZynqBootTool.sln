@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZynqBootTool.App", "src\ZynqBootTool.App\ZynqBootTool.App.csproj", "{F480C6E5-C1EB-419A-8618-C22755A0E7FA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZynqBootTool.Core", "src\ZynqBootTool.Core\ZynqBootTool.Core.csproj", "{D9286E4B-C33D-4653-AF5E-EDD9A613E995}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZynqBootTool.Core.Tests", "tests\ZynqBootTool.Core.Tests\ZynqBootTool.Core.Tests.csproj", "{A102F001-CC4F-4886-AC5B-DB0D68BD54C0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F480C6E5-C1EB-419A-8618-C22755A0E7FA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F480C6E5-C1EB-419A-8618-C22755A0E7FA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F480C6E5-C1EB-419A-8618-C22755A0E7FA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F480C6E5-C1EB-419A-8618-C22755A0E7FA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D9286E4B-C33D-4653-AF5E-EDD9A613E995}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D9286E4B-C33D-4653-AF5E-EDD9A613E995}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D9286E4B-C33D-4653-AF5E-EDD9A613E995}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D9286E4B-C33D-4653-AF5E-EDD9A613E995}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A102F001-CC4F-4886-AC5B-DB0D68BD54C0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A102F001-CC4F-4886-AC5B-DB0D68BD54C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A102F001-CC4F-4886-AC5B-DB0D68BD54C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A102F001-CC4F-4886-AC5B-DB0D68BD54C0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

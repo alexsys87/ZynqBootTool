@@ -1,0 +1,26 @@
+<Page
+    x:Class="ZynqBootTool.App.Views.Pages.StructurePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:ZynqBootTool.App.Localization"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+
+    <Grid Margin="24,8,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock FontSize="24" FontWeight="SemiBold" Text="{loc:Tr Structure_Header}" />
+            <TextBlock Style="{StaticResource SecondaryText}" Text="{Binding Note}" />
+        </StackPanel>
+        <TextBox
+            Grid.Row="1"
+            FontFamily="Consolas"
+            HorizontalScrollBarVisibility="Auto"
+            IsReadOnly="True"
+            Text="{Binding Report, Mode=OneWay}"
+            TextWrapping="NoWrap"
+            VerticalScrollBarVisibility="Auto" />
+    </Grid>
+</Page>

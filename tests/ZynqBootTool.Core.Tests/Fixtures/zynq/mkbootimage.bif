@@ -1,0 +1,8 @@
+the_ROM_image:
+{
+  [bootloader]fsbl.elf
+  system.bit
+  u-boot.elf
+  [load=0x02000000]data.bin
+  [offset=0x8000]system.dtb
+}

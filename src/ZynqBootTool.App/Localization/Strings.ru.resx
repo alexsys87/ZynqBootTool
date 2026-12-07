@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App_Title" xml:space="preserve"><value>ZynqBootTool</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Error_Title" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="Nav_Image" xml:space="preserve"><value>Загрузочный образ</value></data>
+  <data name="Nav_Build" xml:space="preserve"><value>Сборка из BIF</value></data>
+  <data name="Nav_Structure" xml:space="preserve"><value>Структура</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Arch_Zynq" xml:space="preserve"><value>Zynq-7000</value></data>
+  <data name="Arch_ZynqMP" xml:space="preserve"><value>Zynq UltraScale+ MPSoC</value></data>
+  <data name="Image_NoImage" xml:space="preserve"><value>Образ не открыт</value></data>
+  <data name="Image_Summary" xml:space="preserve"><value>Разделов: {0}, образов: {1} · {2}</value></data>
+  <data name="Image_FixedSuffix" xml:space="preserve"><value> (фикс.)</value></data>
+  <data name="Image_Open" xml:space="preserve"><value>Открыть…</value></data>
+  <data name="Image_NewZynq" xml:space="preserve"><value>Новый Zynq-7000</value></data>
+  <data name="Image_NewZynqMP" xml:space="preserve"><value>Новый ZynqMP</value></data>
+  <data name="Image_Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="Image_SaveAs" xml:space="preserve"><value>Сохранить как…</value></data>
+  <data name="Image_Unpack" xml:space="preserve"><value>Распаковать в папку (BIF)…</value></data>
+  <data name="Image_UnpackTitle" xml:space="preserve"><value>Папка для разделов и boot.bif</value></data>
+  <data name="Image_EmptyHint" xml:space="preserve"><value>Откройте BOOT.BIN, созданный bootgen или mkbootimage, создайте новый образ или перетащите файл сюда.</value></data>
+  <data name="Image_Add" xml:space="preserve"><value>Добавить файл…</value></data>
+  <data name="Image_AddBootloader" xml:space="preserve"><value>Добавить загрузчик…</value></data>
+  <data name="Image_AddBitstream" xml:space="preserve"><value>Добавить битстрим…</value></data>
+  <data name="Image_Replace" xml:space="preserve"><value>Заменить…</value></data>
+  <data name="Image_Extract" xml:space="preserve"><value>Извлечь…</value></data>
+  <data name="Image_MoveUp" xml:space="preserve"><value>Переместить образ выше</value></data>
+  <data name="Image_MoveDown" xml:space="preserve"><value>Переместить образ ниже</value></data>
+  <data name="Image_Remove" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Col_Image" xml:space="preserve"><value>Образ</value></data>
+  <data name="Col_Kind" xml:space="preserve"><value>Тип</value></data>
+  <data name="Col_Offset" xml:space="preserve"><value>Смещение</value></data>
+  <data name="Col_Size" xml:space="preserve"><value>Размер</value></data>
+  <data name="Col_Load" xml:space="preserve"><value>Загрузка</value></data>
+  <data name="Col_Exec" xml:space="preserve"><value>Запуск</value></data>
+  <data name="Col_Target" xml:space="preserve"><value>Назначение</value></data>
+  <data name="Kind_Bootloader" xml:space="preserve"><value>Загрузчик (FSBL)</value></data>
+  <data name="Kind_Bitstream" xml:space="preserve"><value>Битстрим ПЛИС</value></data>
+  <data name="Kind_Executable" xml:space="preserve"><value>Программа</value></data>
+  <data name="Kind_UImage" xml:space="preserve"><value>Образ U-Boot</value></data>
+  <data name="Kind_DeviceTree" xml:space="preserve"><value>Дерево устройств</value></data>
+  <data name="Kind_Gzip" xml:space="preserve"><value>Данные gzip</value></data>
+  <data name="Kind_Data" xml:space="preserve"><value>Данные</value></data>
+  <data name="Kind_Encrypted" xml:space="preserve"><value>Зашифрован / подписан</value></data>
+  <data name="Device_None" xml:space="preserve"><value>Нет</value></data>
+  <data name="Device_PS" xml:space="preserve"><value>PS (процессор)</value></data>
+  <data name="Device_PL" xml:space="preserve"><value>PL (ПЛИС)</value></data>
+  <data name="Device_Internal" xml:space="preserve"><value>Внутреннее</value></data>
+  <data name="Cpu_None" xml:space="preserve"><value>Нет</value></data>
+  <data name="Cpu_A53Core0" xml:space="preserve"><value>A53-0</value></data>
+  <data name="Cpu_A53Core1" xml:space="preserve"><value>A53-1</value></data>
+  <data name="Cpu_A53Core2" xml:space="preserve"><value>A53-2</value></data>
+  <data name="Cpu_A53Core3" xml:space="preserve"><value>A53-3</value></data>
+  <data name="Cpu_R5Core0" xml:space="preserve"><value>R5-0</value></data>
+  <data name="Cpu_R5Core1" xml:space="preserve"><value>R5-1</value></data>
+  <data name="Cpu_R5Lockstep" xml:space="preserve"><value>R5 lockstep</value></data>
+  <data name="Cpu_Pmu" xml:space="preserve"><value>PMU</value></data>
+  <data name="Owner_Fsbl" xml:space="preserve"><value>FSBL</value></data>
+  <data name="Owner_UBoot" xml:space="preserve"><value>U-Boot</value></data>
+  <data name="BootDevice_0" xml:space="preserve"><value>Тот же, что и загрузочный</value></data>
+  <data name="BootDevice_1" xml:space="preserve"><value>QSPI 32 бит</value></data>
+  <data name="BootDevice_2" xml:space="preserve"><value>QSPI 24 бит</value></data>
+  <data name="BootDevice_3" xml:space="preserve"><value>NAND</value></data>
+  <data name="BootDevice_4" xml:space="preserve"><value>SD0</value></data>
+  <data name="BootDevice_5" xml:space="preserve"><value>SD1</value></data>
+  <data name="BootDevice_6" xml:space="preserve"><value>SD с преобразователем уровней</value></data>
+  <data name="BootDevice_7" xml:space="preserve"><value>eMMC</value></data>
+  <data name="BootDevice_8" xml:space="preserve"><value>USB</value></data>
+  <data name="BootDevice_9" xml:space="preserve"><value>Ethernet</value></data>
+  <data name="BootDevice_10" xml:space="preserve"><value>PCIe</value></data>
+  <data name="BootDevice_11" xml:space="preserve"><value>SATA</value></data>
+  <data name="Prop_Title" xml:space="preserve"><value>Раздел</value></data>
+  <data name="Prop_Name" xml:space="preserve"><value>Имя образа</value></data>
+  <data name="Prop_Load" xml:space="preserve"><value>Адрес загрузки</value></data>
+  <data name="Prop_Exec" xml:space="preserve"><value>Адрес запуска</value></data>
+  <data name="Prop_Offset" xml:space="preserve"><value>Фиксированное смещение в файле</value></data>
+  <data name="Prop_OffsetAuto" xml:space="preserve"><value>авто</value></data>
+  <data name="Prop_Bootloader" xml:space="preserve"><value>Загрузчик (FSBL, запускается BootROM)</value></data>
+  <data name="Prop_Device" xml:space="preserve"><value>Устройство назначения</value></data>
+  <data name="Prop_Cpu" xml:space="preserve"><value>Процессор назначения</value></data>
+  <data name="Prop_ExceptionLevel" xml:space="preserve"><value>Уровень исключений</value></data>
+  <data name="Prop_AArch32" xml:space="preserve"><value>Режим AArch32</value></data>
+  <data name="Prop_TrustZone" xml:space="preserve"><value>TrustZone (защищённый)</value></data>
+  <data name="Prop_EarlyHandoff" xml:space="preserve"><value>Ранняя передача управления</value></data>
+  <data name="Prop_Owner" xml:space="preserve"><value>Загружает</value></data>
+  <data name="Prop_Attributes" xml:space="preserve"><value>Слово атрибутов</value></data>
+  <data name="Prop_Apply" xml:space="preserve"><value>Применить</value></data>
+  <data name="Prop_Hint" xml:space="preserve"><value>Имя, атрибуты и смещение относятся ко всему образу (ко всем его разделам), адреса — к выбранному разделу.</value></data>
+  <data name="Header_Title" xml:space="preserve"><value>Загрузочный заголовок</value></data>
+  <data name="Header_KeySource" xml:space="preserve"><value>Источник ключа</value></data>
+  <data name="Header_NotEncrypted" xml:space="preserve"><value>без шифрования</value></data>
+  <data name="Header_QspiConfig" xml:space="preserve"><value>Слово конфигурации QSPI (0x44)</value></data>
+  <data name="Header_FsblAttributes" xml:space="preserve"><value>Атрибуты FSBL (0x44)</value></data>
+  <data name="Header_BootDevice" xml:space="preserve"><value>Остальные разделы загружать с</value></data>
+  <data name="Header_Apply" xml:space="preserve"><value>Применить</value></data>
+  <data name="Header_RegInit" xml:space="preserve"><value>Инициализация регистров</value></data>
+  <data name="Header_RegInitCount" xml:space="preserve"><value>Записей в регистры перед FSBL: {0}</value></data>
+  <data name="Header_Import" xml:space="preserve"><value>Импорт…</value></data>
+  <data name="Header_Export" xml:space="preserve"><value>Экспорт…</value></data>
+  <data name="Header_Clear" xml:space="preserve"><value>Очистить</value></data>
+  <data name="Header_Pmu" xml:space="preserve"><value>Прошивка PMU</value></data>
+  <data name="Header_PmuPresent" xml:space="preserve"><value>Загружается вместе с FSBL, {0}</value></data>
+  <data name="Header_PmuAbsent" xml:space="preserve"><value>Нет</value></data>
+  <data name="Header_PmuLoad" xml:space="preserve"><value>Загрузить…</value></data>
+  <data name="Format_Raw" xml:space="preserve"><value>Данные как есть</value></data>
+  <data name="Format_Elf" xml:space="preserve"><value>ELF</value></data>
+  <data name="Format_Bit" xml:space="preserve"><value>Битстрим с заголовком</value></data>
+  <data name="Format_BitstreamBin" xml:space="preserve"><value>Двоичный битстрим</value></data>
+  <data name="Status_Opened" xml:space="preserve"><value>Открыт {0}: {1}, разделов: {2}.</value></data>
+  <data name="Status_New" xml:space="preserve"><value>Новый пустой образ. Добавьте загрузчик и остальные файлы.</value></data>
+  <data name="Status_Saved" xml:space="preserve"><value>Сохранено: {0} ({1}).</value></data>
+  <data name="Status_Unpacked" xml:space="preserve"><value>Распаковано. BIF: {0}</value></data>
+  <data name="Status_Added" xml:space="preserve"><value>Добавлено.</value></data>
+  <data name="Status_Replaced" xml:space="preserve"><value>{0}: данные заменены на {1}.</value></data>
+  <data name="Status_Extracted" xml:space="preserve"><value>Сохранено: {0} ({1}).</value></data>
+  <data name="Status_Applied" xml:space="preserve"><value>Изменения применены. Сохраните образ, чтобы записать их.</value></data>
+  <data name="Status_OpenFirst" xml:space="preserve"><value>Сначала откройте или создайте образ.</value></data>
+  <data name="Error_ValueTooLarge" xml:space="preserve"><value>Слишком большое значение.</value></data>
+  <data name="Error_EmptyName" xml:space="preserve"><value>Имя образа не задано.</value></data>
+  <data name="Error_BadHex" xml:space="preserve"><value>{0}: «{1}» — не шестнадцатеричное число.</value></data>
+  <data name="Confirm_DiscardTitle" xml:space="preserve"><value>Отменить изменения?</value></data>
+  <data name="Confirm_DiscardMessage" xml:space="preserve"><value>В открытом образе есть несохранённые изменения.</value></data>
+  <data name="Confirm_Discard" xml:space="preserve"><value>Не сохранять</value></data>
+  <data name="Confirm_CloseMessage" xml:space="preserve"><value>В загрузочном образе есть несохранённые изменения. Всё равно закрыть?</value></data>
+  <data name="Confirm_RemoveTitle" xml:space="preserve"><value>Удалить образ?</value></data>
+  <data name="Confirm_RemoveMessage" xml:space="preserve"><value>«{0}» и все его разделы будут удалены.</value></data>
+  <data name="Confirm_SecureTitle" xml:space="preserve"><value>Зашифрованный или подписанный образ</value></data>
+  <data name="Confirm_SecureMessage" xml:space="preserve"><value>Образ использует шифрование или аутентификацию. Разделы сохраняются как есть, но заголовки переписываются, поэтому подписи могут перестать совпадать и образ может не загрузиться.</value></data>
+  <data name="Confirm_SaveAnyway" xml:space="preserve"><value>Всё равно сохранить</value></data>
+  <data name="Build_Header" xml:space="preserve"><value>Сборка из BIF</value></data>
+  <data name="Build_Description" xml:space="preserve"><value>Тот же синтаксис BIF, что у Xilinx bootgen (образы без шифрования и подписи). Пути — относительно файла BIF.</value></data>
+  <data name="Build_OpenBif" xml:space="preserve"><value>Открыть BIF…</value></data>
+  <data name="Build_SaveBif" xml:space="preserve"><value>Сохранить BIF</value></data>
+  <data name="Build_Arch" xml:space="preserve"><value>Архитектура:</value></data>
+  <data name="Build_Unsaved" xml:space="preserve"><value>BIF не сохранён: пути — относительно папки результата.</value></data>
+  <data name="Build_BifSaved" xml:space="preserve"><value>Сохранено: {0}</value></data>
+  <data name="Build_Output" xml:space="preserve"><value>Результат:</value></data>
+  <data name="Build_Browse" xml:space="preserve"><value>Выбрать файл результата</value></data>
+  <data name="Build_Build" xml:space="preserve"><value>Собрать</value></data>
+  <data name="Build_OpenResult" xml:space="preserve"><value>Открыть в редакторе</value></data>
+  <data name="Build_NoOutput" xml:space="preserve"><value>Выберите файл результата.</value></data>
+  <data name="Build_Done" xml:space="preserve"><value>Собран {0} ({1}).</value></data>
+  <data name="Structure_Header" xml:space="preserve"><value>Структура</value></data>
+  <data name="Structure_Empty" xml:space="preserve"><value>Откройте загрузочный образ, чтобы увидеть его заголовки.</value></data>
+  <data name="Structure_Note" xml:space="preserve"><value>Заголовки {0} в том виде, как они записаны на диске.</value></data>
+  <data name="Structure_Unsaved" xml:space="preserve"><value>Несохранённые правки не показаны.</value></data>
+  <data name="Unit_B" xml:space="preserve"><value>Б</value></data>
+  <data name="Unit_KB" xml:space="preserve"><value>КБ</value></data>
+  <data name="Unit_MB" xml:space="preserve"><value>МБ</value></data>
+  <data name="Unit_GB" xml:space="preserve"><value>ГБ</value></data>
+  <data name="Unit_TB" xml:space="preserve"><value>ТБ</value></data>
+  <data name="Settings_Header" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Settings_Appearance" xml:space="preserve"><value>Оформление</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Тема</value></data>
+  <data name="Settings_ThemeDescription" xml:space="preserve"><value>«Системная» следует настройке Windows</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>Системная</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Светлая</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Тёмная</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Язык</value></data>
+  <data name="Settings_LanguageDescription" xml:space="preserve"><value>«Системный» использует язык интерфейса Windows</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Системный</value></data>
+  <data name="Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="Language_Russian" xml:space="preserve"><value>Русский</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>О программе</value></data>
+  <data name="Settings_Version" xml:space="preserve"><value>Версия {0} · .NET {1}</value></data>
+  <data name="Update_Section" xml:space="preserve"><value>Обновления</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>Обновления ZynqBootTool</value></data>
+  <data name="Update_Check" xml:space="preserve"><value>Проверить обновления</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>Поиск новой версии на GitHub…</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>Установлена последняя версия ({0}).</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>Доступна версия {0} ({1}).</value></data>
+  <data name="Update_AvailableNoAsset" xml:space="preserve"><value>Доступна версия {0}, но в ней нет файла «{1}» для этой сборки. Откройте страницу релиза, чтобы выбрать файл.</value></data>
+  <data name="Update_Prerelease" xml:space="preserve"><value>предварительная</value></data>
+  <data name="Update_CheckFailed" xml:space="preserve"><value>Не удалось проверить обновления: {0}</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>Скачать</value></data>
+  <data name="Update_Downloading" xml:space="preserve"><value>Загрузка {0}…</value></data>
+  <data name="Update_DownloadingProgress" xml:space="preserve"><value>Загрузка {0}: {1} из {2}</value></data>
+  <data name="Update_DownloadFailed" xml:space="preserve"><value>Не удалось скачать обновление: {0}</value></data>
+  <data name="Update_Cancelled" xml:space="preserve"><value>Отменено.</value></data>
+  <data name="Update_DownloadedInstaller" xml:space="preserve"><value>Установщик скачан, SHA-256 проверена: {0}</value></data>
+  <data name="Update_DownloadedArchive" xml:space="preserve"><value>Архив скачан, SHA-256 проверена: {0}
+Закройте ZynqBootTool и распакуйте архив поверх текущей копии.</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>Установить</value></data>
+  <data name="Update_InstallConfirmTitle" xml:space="preserve"><value>Установить обновление?</value></data>
+  <data name="Update_InstallConfirmMessage" xml:space="preserve"><value>ZynqBootTool закроется, и запустится установщик новой версии.</value></data>
+  <data name="Update_ShowInFolder" xml:space="preserve"><value>Показать в папке</value></data>
+  <data name="Update_ReleaseNotes" xml:space="preserve"><value>Что нового</value></data>
+  <data name="Update_CheckAutomatically" xml:space="preserve"><value>Проверять обновления при запуске</value></data>
+  <data name="Update_CheckAutomaticallyDescription" xml:space="preserve"><value>Не чаще раза в сутки ZynqBootTool спрашивает у GitHub, вышел ли новый релиз. Без вашего согласия ничего не скачивается.</value></data>
+  <data name="Update_IncludePrereleases" xml:space="preserve"><value>Предлагать предварительные версии</value></data>
+  <data name="Update_IncludePrereleasesDescription" xml:space="preserve"><value>Предлагать и релизы, отмеченные на GitHub как предварительные. Они могут быть менее стабильны.</value></data>
+  <data name="Settings_AboutText" xml:space="preserve"><value>Открывает, редактирует, распаковывает и собирает загрузочные образы Xilinx Zynq-7000 и Zynq UltraScale+ (BOOT.BIN), созданные bootgen или zynq-mkbootimage. Чистый C#, без внешних утилит.</value></data>
+</root>

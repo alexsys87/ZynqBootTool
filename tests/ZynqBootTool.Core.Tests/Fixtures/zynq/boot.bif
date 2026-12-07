@@ -1,0 +1,9 @@
+// Zynq-7000: bootloader with two ELF segments, bitstream, ELF, raw data with load/startup, DTB at a fixed offset
+the_ROM_image:
+{
+  [bootloader]fsbl.elf
+  system.bit
+  u-boot.elf
+  [load=0x02000002, startup=0x02000010]data.bin
+  [offset=0x8000]system.dtb
+}
