@@ -97,6 +97,12 @@ foreach ($file in (Get-ChildItem -LiteralPath $publish -File -Recurse | Sort-Obj
     $fileNode = Add-Element $component 'File' @{
         Id = (Get-StableId 'F' $relative); Source = $file.FullName; KeyPath = 'yes'
     }
+    # The command line tool next to the application: its folder goes on the system PATH (removed on uninstall).
+    if ($relative -eq 'zynqboottool-cli.exe') {
+        [void](Add-Element $component 'Environment' @{
+            Id = 'PathCli'; Name = 'PATH'; Value = '[INSTALLFOLDER]'; Action = 'set'; Part = 'last'; System = 'yes'; Permanent = 'no'
+        })
+    }
     # The Start menu shortcut is authored below with an explicit exe target and icon index.
     [void](Add-Element $feature 'ComponentRef' @{ Id = $componentId })
 }

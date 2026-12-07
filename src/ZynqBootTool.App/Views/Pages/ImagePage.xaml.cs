@@ -15,6 +15,9 @@ public partial class ImagePage : Page
         InitializeComponent();
     }
 
+    private void OnIssueDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        _viewModel.ShowIssue(IssuesList.SelectedItem as IssueRow);
+
     private void OnDragOver(object sender, DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;

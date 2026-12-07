@@ -20,7 +20,16 @@
 - **Собрать из BIF** (синтаксис bootgen): `bootloader`, `pmufw_image`, `load`, `startup`, `offset`,
   `destination_device`, `destination_cpu`, `exception_level`, `trustzone`, `partition_owner`,
   `early_handoff`, `big_endian`, `hivec`, `boot_device`, `init` (регистры).
-- **Структура**: дамп заголовков в духе `bootgen -read` с проверкой контрольных сумм.
+- **Структура**: дамп заголовков в духе `bootgen -read` с проверкой контрольных сумм и описанием
+  содержимого разделов.
+- **Дерево устройств**: DTB-разделы и flat_dt-образы внутри FIT (`image.ub`) — декомпиляция в DTS,
+  правка и компиляция обратно (синтаксис dtc), быстрая правка `bootargs`, импорт/экспорт DTS и DTB.
+  В FIT хэши пересчитываются; DTS без правок компилируется в те же байты.
+- **Проверка образа** (в редакторе — список под таблицей, в CLI — `check`): размер FSBL (Zynq — 192 КБ,
+  ZynqMP — OCM 256 КБ и область FSBL 0xFFFC0000–0xFFFE9FFF), адрес загрузки FSBL, точки входа,
+  PMU ≤ 128 КБ, CPU загрузчика и ядро в заголовке, R5 с AArch64, пересечения адресов загрузки,
+  устройство битстрима по IDCODE (XC7Z…/XCZU…) против архитектуры, CRC uImage, хэши FIT, целостность DTB.
+- **Командная строка `zynqboottool-cli`** (Windows и Linux, один файл без .NET) — см. ниже.
 
 Совместимость: на тестовых наборах (Zynq и ZynqMP: FSBL из нескольких сегментов, PMU, битстрим,
 ELF с несколькими PT_LOAD, бинарники с `load/startup`, `offset`, все атрибуты ZynqMP) результат
@@ -31,6 +40,38 @@ ELF с несколькими PT_LOAD, бинарники с `load/startup`, `of
 Ограничения: шифрование и подпись (RSA/AES, `authentication=`, `encryption=`, `checksum=`) не
 создаются; такие разделы при чтении сохраняются «как есть», но после пересборки подписи могут
 перестать совпадать — программа предупреждает. Versal (PDI) — другой формат, не поддерживается.
+
+Работа с FDT/DTS, FIT и uImage взята без изменений из [ItbEditor](https://github.com/alexsys87/ItbEditor)
+(`src/ZynqBootTool.Core/ItbEditor`, там же — откуда и как обновлять); сжатие FIT — управляемые
+библиотеки SharpCompress и K4os.LZ4.
+
+## Командная строка (zynqboottool-cli)
+
+Совместима с bootgen для образов без шифрования и подписи — можно подставить вместо bootgen в скрипты:
+
+```
+zynqboottool-cli -arch zynqmp -image boot.bif -o BOOT.BIN -w on     # побайтово как bootgen
+zynqboottool-cli -arch zynqmp -read BOOT.BIN                        # заголовки
+zynqboottool-cli -arch zynq -image bit.bif -process_bitstream bin   # system.bit.bin для FPGA manager
+```
+
+| Команда | Что делает |
+|---|---|
+| `build` | собрать образ из BIF (`--arch`, `-o`, `-v`) |
+| `info` | заголовки, содержимое разделов (DTB, FIT, uImage, битстрим) и проверки |
+| `list` | таблица разделов: номер, образ, тип, смещение, размер, адреса, атрибуты |
+| `check` | проверка образа или BIF (`--bif`); код возврата 1 при ошибках, `--strict` — и при предупреждениях |
+| `unpack` | разделы + `boot.bif`, из которых собирается тот же образ |
+| `extract` | раздел как есть, ELF, `.bit` или `.bin`; `--pmu` — прошивка PMU |
+| `replace` | заменить данные образа (ELF, битстрим, бинарник) или PMU |
+| `add`, `remove` | добавить файл с атрибутами как в BIF (`--bootloader`, `--load`, `--cpu`, `--el`…) / удалить образ |
+| `dts`, `dtb` | дерево устройств в DTS (`-p system.dtb`, `-p image.ub:fdt-1`) и обратно в образ |
+| `bootargs` | показать или заменить `/chosen/bootargs` во всех деревьях образа |
+
+Команды, меняющие образ, пишут в `-o ФАЙЛ` или поверх исходного с `--in-place`.
+Коды возврата: 0 — успех, 1 — ошибка, 2 — неверные параметры. `zynqboottool-cli <команда> --help` — справка.
+Установщик MSI ставит `zynqboottool-cli.exe` рядом с программой и добавляет папку в системный `PATH`;
+для Linux в релизе есть `zynqboottool-cli-netN-linux-x64.tar.gz` и `-linux-arm64.tar.gz`.
 
 Код формата — `src/ZynqBootTool.Core`: `Boot/BootImageReader.cs`, `Boot/BootImageWriter.cs`,
 `Bif/BifBuilder.cs`, `Bif/BifUnpacker.cs`, `Inputs/ElfFile.cs`, `Inputs/BitstreamFile.cs`.
@@ -43,6 +84,13 @@ ELF с несколькими PT_LOAD, бинарники с `load/startup`, `of
 dotnet build ZynqBootTool.sln -c Release
 dotnet test tests/ZynqBootTool.Core.Tests -c Release
 dotnet run --project src/ZynqBootTool.App -f net10.0-windows
+```
+
+Командная строка (Windows или Linux, один файл без установленного .NET):
+
+```bash
+dotnet publish src/ZynqBootTool.Cli -f net10.0 -r linux-x64 -p:PublishProfile=standalone -o out
+tests/cli-smoke.sh out/zynqboottool-cli
 ```
 
 Автономный exe (без установленного .NET):
@@ -73,6 +121,8 @@ git tag v0.1.0 && git push origin v0.1.0
 ```
 
 Workflow `release` собирает варианты, проверяет MSI и публикует релиз с файлами
-`ZynqBootTool-netN-win-x64.msi`, `…-standalone.zip`, `…-win-x64.zip` и `SHA256SUMS.txt`.
+`ZynqBootTool-netN-win-x64.msi` (с `zynqboottool-cli.exe` в `PATH`), `…-standalone.zip`, `…-win-x64.zip`,
+`zynqboottool-cli-netN-win-x64.zip`, `zynqboottool-cli-netN-linux-x64.tar.gz`, `…-linux-arm64.tar.gz`
+и `SHA256SUMS.txt`.
 Тег `v1.2.3-beta.1` публикует предварительный релиз.
 Программа находит новые релизы в «Настройки → Обновления».

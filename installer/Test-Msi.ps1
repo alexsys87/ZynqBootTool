@@ -1,4 +1,5 @@
-# Checks MSI UI metadata and installed shortcut without opening the application.
+# Checks MSI UI metadata and installed shortcut without opening the application, and the command line
+# tool (on the system PATH) when the publish directory has zynqboottool-cli.exe.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$MsiPath,
@@ -14,6 +15,13 @@ $install = Join-Path ([IO.Path]::GetFullPath($InstallDirectory)) 'Custom install
 $logs = [IO.Path]::GetFullPath($LogDirectory)
 if (Test-Path -LiteralPath $install) { throw 'Use a new, empty installation test directory.' }
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
+
+# Folders of the machine PATH as stored in the registry (what new processes get).
+function Get-MachinePath {
+    $value = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -Name Path).Path
+    return @($value -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
+}
+$hasCli = Test-Path -LiteralPath (Join-Path $publish 'zynqboottool-cli.exe') -PathType Leaf
 
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $database = $installer.OpenDatabase($msi, 0)
@@ -89,6 +97,17 @@ try {
         }
     }
     Write-Host "MSI installation verified: $($sourceFiles.Count) files, SHA-256 matches; custom path with spaces."
+    if ($hasCli) {
+        $paths = @(Get-MachinePath)
+        if ($paths -notcontains $install.TrimEnd('\')) { throw "The installation folder is not on the system PATH: $($paths -join ';')" }
+        $cliExe = Join-Path $install 'zynqboottool-cli.exe'
+        $cliVersion = & $cliExe --version
+        if ($LASTEXITCODE -ne 0 -or "$cliVersion" -notmatch '^zynqboottool-cli \d+\.\d+\.\d+') { throw "zynqboottool-cli --version failed: $cliVersion" }
+        $fixture = Join-Path $PSScriptRoot '../tests/ZynqBootTool.Core.Tests/Fixtures/zynqmp/expected.bin'
+        $list = & $cliExe list $fixture
+        if ($LASTEXITCODE -ne 0 -or "$list" -notmatch 'kernel\.uimg') { throw "zynqboottool-cli list gave: $list" }
+        Write-Host "Command line tool verified: $cliVersion on the system PATH, list works."
+    }
     foreach ($folder in @([Environment]::GetFolderPath('CommonPrograms'), [Environment]::GetFolderPath('Programs'))) {
         $candidate = Join-Path $folder "$productName/$productName.lnk"
         if (Test-Path -LiteralPath $candidate -PathType Leaf) { $shortcutPath = $candidate; break }
@@ -130,4 +149,5 @@ try {
 if (Test-Path -LiteralPath $install) { throw 'Installation directory remains after uninstall.' }
 if ($shortcutPath -and (Test-Path -LiteralPath $shortcutPath)) { throw 'Start menu shortcut remains after uninstall.' }
 if ($desktopShortcutPath -and (Test-Path -LiteralPath $desktopShortcutPath)) { throw 'Desktop shortcut remains after uninstall.' }
-Write-Host 'MSI uninstallation verified: application directory and shortcuts removed.'
+if ($hasCli -and (@(Get-MachinePath) -contains $install.TrimEnd('\'))) { throw 'The installation folder remains on the system PATH after uninstall.' }
+Write-Host 'MSI uninstallation verified: application directory, shortcuts and PATH entry removed.'

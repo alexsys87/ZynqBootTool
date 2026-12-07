@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Smoke test of a published zynqboottool-cli executable (trimmed single file): the main commands once,
+# results compared with the reference images made by bootgen (tests/ZynqBootTool.Core.Tests/Fixtures).
+#   tests/cli-smoke.sh path/to/zynqboottool-cli
+set -euo pipefail
+CLI=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+DATA=$(cd "$(dirname "$0")/ZynqBootTool.Core.Tests/Fixtures" && pwd)
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+cd "$W"
+step() { echo "== $*"; }
+
+"$CLI" --version
+
+step "bootgen syntax: same bytes as bootgen"
+"$CLI" -arch zynq -image "$DATA/zynq/boot.bif" -o zynq.bin -w on
+cmp zynq.bin "$DATA/zynq/expected.bin"
+"$CLI" -arch zynqmp -image "$DATA/zynqmp/boot.bif" -o i zynqmp.bin -w on
+cmp zynqmp.bin "$DATA/zynqmp/expected.bin"
+"$CLI" -read zynqmp.bin | grep -q "PARTITION HEADERS"
+
+step "process_bitstream"
+cp "$DATA/zynq/system.bit" .
+printf 'all:\n{\n system.bit\n}\n' > bit.bif
+"$CLI" -arch zynq -image bit.bif -process_bitstream bin
+cmp system.bit.bin "$DATA/zynq/system.bit.bin"
+
+step "info, list, check"
+"$CLI" info zynq.bin | grep -q "FIT: Test FIT"
+"$CLI" list zynqmp.bin | grep -q "kernel.uimg"
+"$CLI" check zynqmp.bin
+if "$CLI" check --strict "$DATA/zynqmp/attrs.bin" > /dev/null; then echo "check --strict should fail"; exit 1; fi
+
+step "unpack and rebuild"
+"$CLI" unpack zynqmp.bin -o unpacked
+"$CLI" build unpacked/boot.bif --arch zynqmp -o rebuilt.bin
+cmp rebuilt.bin zynqmp.bin
+
+step "device tree: decompile, compile back, bootargs"
+"$CLI" dts zynq.bin --list
+"$CLI" dts zynq.bin -p system.dtb -o sys.dts
+"$CLI" dtb zynq.bin -p system.dtb -i sys.dts -o same.bin
+cmp same.bin zynq.bin
+"$CLI" bootargs zynq.bin --set "console=ttyPS0,115200 root=/dev/sda1" -o args.bin
+test "$("$CLI" bootargs args.bin | grep -c 'root=/dev/sda1')" = 2
+
+step "extract, replace"
+"$CLI" extract zynqmp.bin --pmu -o pmu.elf
+"$CLI" replace zynqmp.bin --pmu -i pmu.elf -o pmu.bin
+cmp pmu.bin zynqmp.bin
+
+echo "cli smoke test passed"

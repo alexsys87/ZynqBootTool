@@ -88,6 +88,18 @@ public sealed partial class LocalizationTests
         Assert.Empty(missing);
     }
 
+    /// <summary>The UI translates image checks by code: every code needs a string with the same placeholders.</summary>
+    [Fact]
+    public void Every_check_code_has_a_string()
+    {
+        var neutral = Load("Strings.resx");
+        foreach (var (code, template) in ZynqBootTool.Core.Boot.BootImageValidator.Templates)
+        {
+            Assert.True(neutral.TryGetValue("Check_" + code, out var text), $"Strings.resx has no Check_{code}");
+            Assert.True(Placeholders(template).SetEquals(Placeholders(text!)), $"Check_{code}: placeholders differ from the template");
+        }
+    }
+
     private static IEnumerable<string> TranslationFiles() =>
         Directory.GetFiles(Folder, "Strings.*.resx").OrderBy(f => f, StringComparer.Ordinal);
 

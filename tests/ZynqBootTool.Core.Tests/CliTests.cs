@@ -1,0 +1,150 @@
+using ZynqBootTool.Cli;
+using ZynqBootTool.Core.Boot;
+using ZynqBootTool.Core.Payload;
+
+namespace ZynqBootTool.Core.Tests;
+
+/// <summary>The command line tool, run in-process.</summary>
+public sealed class CliTests
+{
+    private static string Fixture(params string[] parts) =>
+        RepoFiles.Get(["tests", "ZynqBootTool.Core.Tests", "Fixtures", .. parts]);
+
+    private static (int Exit, string Out, string Err) Run(params string[] args)
+    {
+        var o = new StringWriter();
+        var e = new StringWriter();
+        int exit = ZynqBootTool.Cli.Cli.Run(args, new CliContext { Out = o, Err = e });
+        return (exit, o.ToString(), e.ToString());
+    }
+
+    [Theory]
+    [InlineData("zynq", "zynq", "boot.bif", "expected.bin")]
+    [InlineData("zynqmp", "zynqmp", "boot.bif", "expected.bin")]
+    [InlineData("zynqmp", "zynqmp", "attrs.bif", "attrs.bin")]
+    public void BootgenSyntax_BuildsSameImageAsBootgen(string arch, string dir, string bif, string expected)
+    {
+        using var tmp = new TempDir();
+        string output = Path.Combine(tmp.Path, "BOOT.BIN");
+        var r = Run("-arch", arch, "-image", Fixture(dir, bif), "-o", "i", output, "-w", "on");
+        Assert.Equal(0, r.Exit);
+        Assert.Equal(File.ReadAllBytes(Fixture(dir, expected)), File.ReadAllBytes(output));
+
+        // Like bootgen: no overwrite without -w.
+        Assert.Equal(1, Run("-arch", arch, "-image", Fixture(dir, bif), "-o", output).Exit);
+    }
+
+    [Theory]
+    [InlineData("zynq", "zynq", "system.bit")]
+    [InlineData("zynqmp", "zynqmp", "zu.bit")]
+    public void ProcessBitstream_MatchesBootgen(string arch, string dir, string bit)
+    {
+        using var tmp = new TempDir();
+        File.Copy(Fixture(dir, bit), Path.Combine(tmp.Path, bit));
+        File.WriteAllText(Path.Combine(tmp.Path, "b.bif"), $"all:\n{{\n [destination_device=pl] {bit}\n}}\n");
+        Assert.Equal(0, Run("-arch", arch, "-image", Path.Combine(tmp.Path, "b.bif"), "-process_bitstream", "bin").Exit);
+        Assert.Equal(File.ReadAllBytes(Fixture(dir, bit + ".bin")), File.ReadAllBytes(Path.Combine(tmp.Path, bit + ".bin")));
+    }
+
+    [Fact]
+    public void Read_PrintsHeaders()
+    {
+        var r = Run("-read", Fixture("zynqmp", "expected.bin"));
+        Assert.Equal(0, r.Exit);
+        Assert.Contains("Architecture: ZynqMP", r.Out, StringComparison.Ordinal);
+        Assert.Contains("PARTITION HEADERS", r.Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InfoListAndCheck()
+    {
+        var info = Run("info", Fixture("zynq", "expected.bin"));
+        Assert.Equal(0, info.Exit);
+        Assert.Contains("FIT: Test FIT", info.Out, StringComparison.Ordinal);
+        Assert.Contains("XC7Z020", info.Out, StringComparison.Ordinal);
+
+        var list = Run("list", Fixture("zynqmp", "expected.bin"));
+        Assert.Contains("kernel.uimg", list.Out, StringComparison.Ordinal);
+        Assert.Contains("PMU firmware", list.Out, StringComparison.Ordinal);
+
+        Assert.Equal(0, Run("check", Fixture("zynqmp", "expected.bin")).Exit);
+        Assert.Equal(0, Run("check", Fixture("zynqmp", "attrs.bin")).Exit);           // warnings only
+        Assert.Equal(1, Run("check", "--strict", Fixture("zynqmp", "attrs.bin")).Exit);
+        Assert.Equal(0, Run("check", "--arch", "zynq", "--bif", Fixture("zynq", "boot.bif")).Exit);
+    }
+
+    [Fact]
+    public void Unpack_ThenBuild_ReproducesImage()
+    {
+        using var tmp = new TempDir();
+        string dir = Path.Combine(tmp.Path, "out");
+        Assert.Equal(0, Run("unpack", Fixture("zynq", "expected.bin"), "-o", dir).Exit);
+        string image = Path.Combine(tmp.Path, "BOOT.BIN");
+        Assert.Equal(0, Run("build", Path.Combine(dir, "boot.bif"), "--arch", "zynq", "-o", image).Exit);
+        Assert.Equal(File.ReadAllBytes(Fixture("zynq", "expected.bin")), File.ReadAllBytes(image));
+    }
+
+    [Fact]
+    public void RemoveThenAdd_ReproducesImage()
+    {
+        using var tmp = new TempDir();
+        string removed = Path.Combine(tmp.Path, "r.bin");
+        string added = Path.Combine(tmp.Path, "a.bin");
+        Assert.Equal(0, Run("remove", Fixture("zynqmp", "expected.bin"), "-p", "kernel.uimg", "-o", removed).Exit);
+        Assert.Equal(0, Run("add", removed, "-i", Fixture("zynqmp", "kernel.uimg"), "--load", "0x1000000",
+            "--cpu", "a53-0", "--el", "2", "--after", "app64.elf", "-o", added).Exit);
+        Assert.Equal(File.ReadAllBytes(Fixture("zynqmp", "expected.bin")), File.ReadAllBytes(added));
+    }
+
+    [Fact]
+    public void ExtractAndReplace()
+    {
+        using var tmp = new TempDir();
+        string bit = Path.Combine(tmp.Path, "x.bit");
+        Assert.Equal(0, Run("extract", Fixture("zynq", "expected.bin"), "-p", "system.bit", "-o", bit).Exit);
+        string pmu = Path.Combine(tmp.Path, "pmu.elf");
+        Assert.Equal(0, Run("extract", Fixture("zynqmp", "expected.bin"), "--pmu", "-o", pmu).Exit);
+
+        // Putting the extracted pieces back gives the same image.
+        string a = Path.Combine(tmp.Path, "a.bin");
+        string b = Path.Combine(tmp.Path, "b.bin");
+        Assert.Equal(0, Run("replace", Fixture("zynq", "expected.bin"), "-p", "1", "-i", bit, "-o", a).Exit);
+        Assert.Equal(File.ReadAllBytes(Fixture("zynq", "expected.bin")), File.ReadAllBytes(a));
+        Assert.Equal(0, Run("replace", Fixture("zynqmp", "expected.bin"), "--pmu", "-i", pmu, "-o", b).Exit);
+        Assert.Equal(File.ReadAllBytes(Fixture("zynqmp", "expected.bin")), File.ReadAllBytes(b));
+    }
+
+    [Fact]
+    public void DeviceTree_DtsDtbAndBootargs()
+    {
+        using var tmp = new TempDir();
+        string image = Fixture("zynq", "expected.bin");
+        Assert.Equal(1, Run("dts", image).Exit); // two device trees: -p needed
+        var list = Run("dts", image, "--list");
+        Assert.Contains("image.ub:fdt-1", list.Out, StringComparison.Ordinal);
+
+        string dts = Path.Combine(tmp.Path, "sys.dts");
+        Assert.Equal(0, Run("dts", image, "-p", "system.dtb", "-o", dts).Exit);
+        File.WriteAllText(dts, File.ReadAllText(dts).Replace("rw rootwait", "ro quiet", StringComparison.Ordinal));
+        string edited = Path.Combine(tmp.Path, "e.bin");
+        Assert.Equal(0, Run("dtb", image, "-p", "system.dtb", "-i", dts, "-o", edited).Exit);
+        Assert.Contains("ro quiet", Run("bootargs", edited, "-p", "4").Out, StringComparison.Ordinal);
+
+        string set = Path.Combine(tmp.Path, "s.bin");
+        Assert.Equal(0, Run("bootargs", image, "--set", "console=ttyPS0 root=/dev/sda1", "-o", set).Exit);
+        var back = BootImageReader.Read(File.ReadAllBytes(set)).Image;
+        Assert.All(DeviceTrees.Find(back), t => Assert.Equal("console=ttyPS0 root=/dev/sda1", DeviceTrees.GetBootargs(DeviceTrees.Read(t))));
+    }
+
+    [Fact]
+    public void Usage_ErrorsGiveExitCode2()
+    {
+        Assert.Equal(2, Run("nosuch").Exit);
+        Assert.Equal(2, Run("list").Exit);
+        Assert.Equal(2, Run("bootargs", Fixture("zynq", "expected.bin"), "--set", "x").Exit); // no -o / --in-place
+        Assert.Equal(2, Run("-arch", "versal", "-image", "x.bif", "-o", "y").Exit);
+        Assert.Equal(1, Run("-encrypt", "efuse").Exit);
+        Assert.Equal(0, Run("--version").Exit);
+        Assert.Equal(0, Run("dtb", "--help").Exit);
+    }
+}

@@ -120,13 +120,42 @@
                     <ui:Button Style="{StaticResource ToolButton}" Appearance="Danger" Command="{Binding RemoveCommand}" Content="{loc:Tr Image_Remove}" Icon="{ui:SymbolIcon Delete24}" />
                 </WrapPanel>
 
-                <ItemsControl Grid.Row="2" Margin="0,4,0,0" ItemsSource="{Binding Warnings}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding}" TextWrapping="Wrap" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <StackPanel Grid.Row="2" Margin="0,6,0,0" Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding IssuesSummary}" />
+                    <ListBox
+                        x:Name="IssuesList"
+                        MaxHeight="150"
+                        Margin="0,4,0,0"
+                        ItemsSource="{Binding Issues}"
+                        MouseDoubleClick="OnIssueDoubleClick"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="22" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <TextBlock Grid.Column="0" Text="{Binding Mark}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
             </Grid>
 
             <!-- Properties and header -->
@@ -188,6 +217,14 @@
                                 Content="{loc:Tr Prop_Apply}"
                                 Icon="{ui:SymbolIcon Checkmark24}" />
                             <TextBlock Margin="0,6,0,0" Style="{StaticResource SecondaryText}" Text="{loc:Tr Prop_Hint}" />
+                        </StackPanel>
+                    </ui:Card>
+
+                    <ui:Card Margin="0,0,0,12" Visibility="{Binding HasContent, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr Content_Title}" />
+                            <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" Text="{Binding ContentTitle}" TextWrapping="Wrap" />
+                            <TextBlock FontFamily="Consolas" FontSize="11" Text="{Binding ContentDetails}" TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:Card>
 

@@ -9,6 +9,7 @@
   <data name="Error_Title" xml:space="preserve"><value>Ошибка</value></data>
   <data name="Nav_Image" xml:space="preserve"><value>Загрузочный образ</value></data>
   <data name="Nav_Build" xml:space="preserve"><value>Сборка из BIF</value></data>
+  <data name="Nav_DeviceTree" xml:space="preserve"><value>Дерево устройств</value></data>
   <data name="Nav_Structure" xml:space="preserve"><value>Структура</value></data>
   <data name="Nav_Settings" xml:space="preserve"><value>Настройки</value></data>
   <data name="Arch_Zynq" xml:space="preserve"><value>Zynq-7000</value></data>
@@ -44,6 +45,7 @@
   <data name="Kind_Executable" xml:space="preserve"><value>Программа</value></data>
   <data name="Kind_UImage" xml:space="preserve"><value>Образ U-Boot</value></data>
   <data name="Kind_DeviceTree" xml:space="preserve"><value>Дерево устройств</value></data>
+  <data name="Kind_Fit" xml:space="preserve"><value>Образ FIT</value></data>
   <data name="Kind_Gzip" xml:space="preserve"><value>Данные gzip</value></data>
   <data name="Kind_Data" xml:space="preserve"><value>Данные</value></data>
   <data name="Kind_Encrypted" xml:space="preserve"><value>Зашифрован / подписан</value></data>
@@ -91,6 +93,44 @@
   <data name="Prop_Attributes" xml:space="preserve"><value>Слово атрибутов</value></data>
   <data name="Prop_Apply" xml:space="preserve"><value>Применить</value></data>
   <data name="Prop_Hint" xml:space="preserve"><value>Имя, атрибуты и смещение относятся ко всему образу (ко всем его разделам), адреса — к выбранному разделу.</value></data>
+  <data name="Content_Title" xml:space="preserve"><value>Содержимое</value></data>
+  <data name="Check_None" xml:space="preserve"><value>Проверка: проблем не найдено</value></data>
+  <data name="Check_Summary" xml:space="preserve"><value>Проверка: ошибок — {0}, предупреждений — {1}</value></data>
+  <data name="Check_NoPartitions" xml:space="preserve"><value>В образе нет разделов.</value></data>
+  <data name="Check_Layout" xml:space="preserve"><value>{0}</value></data>
+  <data name="Check_NoBootloader" xml:space="preserve"><value>Нет загрузчика (FSBL): BootROM не сможет запустить этот образ. Это допустимо, только если образ загружает другая программа.</value></data>
+  <data name="Check_FsblTooLarge" xml:space="preserve"><value>FSBL занимает {0} — больше, чем {1}, которые может загрузить BootROM.</value></data>
+  <data name="Check_FsblOcmRegion" xml:space="preserve"><value>FSBL занимает {0}, а область FSBL в OCM (0xFFFC0000–0xFFFE9FFF) вмещает {1}.</value></data>
+  <data name="Check_FsblLoadAddress" xml:space="preserve"><value>FSBL собран для адреса {0}, но BootROM копирует его по адресу {1}.</value></data>
+  <data name="Check_FsblEntry" xml:space="preserve"><value>Точка входа FSBL {0} лежит вне его кода ({1}–{2}).</value></data>
+  <data name="Check_FsblCpu" xml:space="preserve"><value>FSBL может работать только на A53-0, R5-0 или R5 lockstep, но не на {0}.</value></data>
+  <data name="Check_HeaderCore" xml:space="preserve"><value>Загрузочный заголовок запускает FSBL на {0}, а раздел загрузчика собран для {1}.</value></data>
+  <data name="Check_PmuTooLarge" xml:space="preserve"><value>Прошивка PMU занимает {0} — больше, чем {1} ОЗУ PMU.</value></data>
+  <data name="Check_EntryOutside" xml:space="preserve"><value>«{0}»: точка входа {1} лежит вне загружаемых данных.</value></data>
+  <data name="Check_Overlap" xml:space="preserve"><value>«{0}» ({1}–{2}) пересекается в памяти с «{3}» ({4}–{5}).</value></data>
+  <data name="Check_R5AArch64" xml:space="preserve"><value>«{0}» предназначен для {1}, но помечен как AArch64: Cortex-R5 выполняет только 32-битный код.</value></data>
+  <data name="Check_BitstreamFamily" xml:space="preserve"><value>«{0}» — битстрим для {1}, это не кристалл {2}.</value></data>
+  <data name="Check_BitstreamDevice" xml:space="preserve"><value>«{0}» конфигурирует {1}.</value></data>
+  <data name="Check_Payload" xml:space="preserve"><value>«{0}»: {1}</value></data>
+  <data name="Check_TooManyImages" xml:space="preserve"><value>Образов: {0} — больше, чем резервирует bootgen ({1}): таблицы заголовков увеличатся, BootROM это допускает.</value></data>
+  <data name="Check_Security" xml:space="preserve"><value>Образ использует шифрование или аутентификацию: после пересборки подписи могут перестать совпадать.</value></data>
+  <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>В образе есть ошибки</value></data>
+  <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>Проверка нашла ошибок: {0}. Образ может не загрузиться.</value></data>
+  <data name="Dt_Header" xml:space="preserve"><value>Дерево устройств</value></data>
+  <data name="Dt_Description" xml:space="preserve"><value>Деревья устройств открытого образа: разделы DTB и образы flat_dt внутри FIT (image.ub). Можно править исходный текст или только командную строку ядра; в FIT хэши пересчитываются.</value></data>
+  <data name="Dt_Tree" xml:space="preserve"><value>Дерево:</value></data>
+  <data name="Dt_Summary" xml:space="preserve"><value>{0} · {1} · узлов: {2}</value></data>
+  <data name="Dt_ApplyBootargs" xml:space="preserve"><value>Применить bootargs</value></data>
+  <data name="Dt_ApplyDts" xml:space="preserve"><value>Скомпилировать и записать в образ</value></data>
+  <data name="Dt_Revert" xml:space="preserve"><value>Отменить правки</value></data>
+  <data name="Dt_Import" xml:space="preserve"><value>Импорт DTS/DTB…</value></data>
+  <data name="Dt_ExportDts" xml:space="preserve"><value>Сохранить DTS…</value></data>
+  <data name="Dt_ExportDtb" xml:space="preserve"><value>Сохранить DTB…</value></data>
+  <data name="Dt_Modified" xml:space="preserve"><value>изменено, не применено</value></data>
+  <data name="Dt_None" xml:space="preserve"><value>В открытом образе нет дерева устройств. Откройте образ с разделом DTB или FIT.</value></data>
+  <data name="Dt_CompileFailed" xml:space="preserve"><value>В DTS есть ошибки (двойной щелчок по сообщению переводит к строке).</value></data>
+  <data name="Dt_Imported" xml:space="preserve"><value>DTS загружен в редактор: проверьте его и нажмите «Скомпилировать и записать в образ».</value></data>
+  <data name="Dt_Applied" xml:space="preserve"><value>{0}: дерево устройств обновлено. Сохраните образ, чтобы записать его.</value></data>
   <data name="Header_Title" xml:space="preserve"><value>Загрузочный заголовок</value></data>
   <data name="Header_KeySource" xml:space="preserve"><value>Источник ключа</value></data>
   <data name="Header_NotEncrypted" xml:space="preserve"><value>без шифрования</value></data>

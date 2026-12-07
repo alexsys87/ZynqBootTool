@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Command line tool: bootgen-compatible build plus inspect/edit commands. Runs on Windows and Linux. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>ZynqBootTool.Cli</RootNamespace>
+    <!-- The command is "zynqboottool-cli" on every platform. -->
+    <AssemblyName>zynqboottool-cli</AssemblyName>
+    <Description>Command line tool of ZynqBootTool: build (bootgen syntax), inspect, check, unpack and edit Xilinx Zynq/ZynqMP boot images.</Description>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZynqBootTool.Core\ZynqBootTool.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZynqBootTool.Core.Tests" />
+  </ItemGroup>
+
+</Project>

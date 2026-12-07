@@ -1,0 +1,97 @@
+<Page
+    x:Class="ZynqBootTool.App.Views.Pages.DeviceTreePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:ZynqBootTool.App.Localization"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+
+    <Grid Margin="24,8,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock FontSize="24" FontWeight="SemiBold" Text="{loc:Tr Dt_Header}" />
+            <TextBlock Style="{StaticResource SecondaryText}" Text="{loc:Tr Dt_Description}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MaxWidth="420" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center" Text="{loc:Tr Dt_Tree}" />
+            <ComboBox Grid.Column="1" DisplayMemberPath="DisplayName" ItemsSource="{Binding Trees}" SelectedItem="{Binding SelectedTree}" />
+            <TextBlock Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource SecondaryText}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,0,0,8" IsEnabled="{Binding HasTree}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center" Text="bootargs" FontFamily="Consolas" />
+            <ui:TextBox Grid.Column="1" FontFamily="Consolas" Text="{Binding Bootargs, UpdateSourceTrigger=PropertyChanged}" />
+            <ui:Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding ApplyBootargsCommand}" Content="{loc:Tr Dt_ApplyBootargs}" Icon="{ui:SymbolIcon Checkmark24}" />
+        </Grid>
+
+        <WrapPanel Grid.Row="3" Margin="0,0,0,4">
+            <ui:Button Margin="0,0,6,6" Appearance="Primary" Command="{Binding ApplyDtsCommand}" Content="{loc:Tr Dt_ApplyDts}" Icon="{ui:SymbolIcon Play24}" />
+            <ui:Button Margin="0,0,6,6" Command="{Binding RevertCommand}" Content="{loc:Tr Dt_Revert}" Icon="{ui:SymbolIcon ArrowClockwise24}" />
+            <ui:Button Margin="0,0,6,6" Command="{Binding ImportCommand}" Content="{loc:Tr Dt_Import}" Icon="{ui:SymbolIcon ArrowImport24}" />
+            <ui:Button Margin="0,0,6,6" Command="{Binding ExportDtsCommand}" Content="{loc:Tr Dt_ExportDts}" Icon="{ui:SymbolIcon ArrowExport24}" />
+            <ui:Button Margin="0,0,6,6" Command="{Binding ExportDtbCommand}" Content="{loc:Tr Dt_ExportDtb}" Icon="{ui:SymbolIcon ArrowExport24}" />
+            <TextBlock Margin="6,0,0,6" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{loc:Tr Dt_Modified}" Visibility="{Binding IsModified, Converter={StaticResource BoolToVisibility}}" />
+        </WrapPanel>
+
+        <Grid Grid.Row="4">
+            <TextBox
+                x:Name="DtsBox"
+                AcceptsReturn="True"
+                AcceptsTab="True"
+                FontFamily="Consolas"
+                HorizontalScrollBarVisibility="Auto"
+                IsEnabled="{Binding HasTree}"
+                Text="{Binding DtsText, UpdateSourceTrigger=PropertyChanged}"
+                TextWrapping="NoWrap"
+                VerticalScrollBarVisibility="Auto" />
+            <TextBlock
+                MaxWidth="460"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Style="{StaticResource SecondaryText}"
+                Text="{loc:Tr Dt_None}"
+                TextAlignment="Center"
+                TextWrapping="Wrap"
+                Visibility="{Binding HasTrees, Converter={StaticResource InverseBoolToVisibility}}" />
+        </Grid>
+
+        <StackPanel Grid.Row="5" Margin="0,8,0,0">
+            <ui:InfoBar
+                Margin="0,0,0,6"
+                IsClosable="True"
+                IsOpen="{Binding IsStatusOpen, Mode=TwoWay}"
+                Message="{Binding StatusText}"
+                Severity="{Binding StatusSeverity}" />
+            <ListBox
+                x:Name="DiagnosticsList"
+                MaxHeight="140"
+                ItemsSource="{Binding Diagnostics}"
+                MouseDoubleClick="OnDiagnosticDoubleClick">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock FontFamily="Consolas" Text="{Binding Text}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+    </Grid>
+</Page>

@@ -1,0 +1,13 @@
+# Code taken unchanged from ItbEditor (see README.md here): keep it identical to the source
+# so updates are a plain copy, and don't apply this repository's code analyzers (CA/IDE) to it.
+# Rules enabled by AnalysisLevel are listed one by one: a per-rule setting from the SDK's
+# global config would win over the bulk setting.
+[*.cs]
+dotnet_analyzer_diagnostic.severity = none
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1826.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA5350.severity = none
+dotnet_diagnostic.CA5351.severity = none

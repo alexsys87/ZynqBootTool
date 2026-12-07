@@ -84,10 +84,12 @@ public partial class App : Application
         services.AddSingleton<ImagePageViewModel>();
         services.AddSingleton<BuildPageViewModel>();
         services.AddSingleton<StructurePageViewModel>();
+        services.AddSingleton<DeviceTreePageViewModel>();
         services.AddSingleton<SettingsPageViewModel>();
         services.AddSingleton<ImagePage>();
         services.AddSingleton<BuildPage>();
         services.AddSingleton<StructurePage>();
+        services.AddSingleton<DeviceTreePage>();
         services.AddSingleton<SettingsPage>();
         services.AddSingleton<MainWindow>();
 

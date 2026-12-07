@@ -9,9 +9,9 @@ namespace ZynqBootTool.Core.Tests;
 /// </summary>
 public sealed class BootImageTests
 {
-    private static readonly string[] ZynqNames = { "fsbl.elf", "system.bit", "u-boot.elf", "data.bin", "system.dtb" };
-    private static readonly string[] ZynqMPNames = { "fsbl_a53.elf", "zu.bit", "bl31.elf", "app64.elf", "system.dtb" };
-    private static readonly string[] EditedNames = { "fsbl.elf", "u-boot.elf", "system.bit", "system.dtb" };
+    private static readonly string[] ZynqNames = { "fsbl.elf", "system.bit", "u-boot.elf", "data.bin", "system.dtb", "image.ub" };
+    private static readonly string[] ZynqMPNames = { "fsbl_a53.elf", "zu.bit", "bl31.elf", "app64.elf", "kernel.uimg", "system.dtb" };
+    private static readonly string[] EditedNames = { "fsbl.elf", "u-boot.elf", "system.bit", "system.dtb", "image.ub" };
 
     private static string Fixture(params string[] parts) =>
         RepoFiles.Get(["tests", "ZynqBootTool.Core.Tests", "Fixtures", .. parts]);
@@ -76,6 +76,8 @@ public sealed class BootImageTests
         Assert.Equal(0x02000010UL, image.Partitions[3].ExecAddress);
         Assert.Equal(PartitionKind.DeviceTree, PartitionContent.Detect(image.Arch, image.Partitions[4]));
         Assert.Equal(0x8000L, image.Partitions[4].Offset);
+        Assert.Equal(0x01000000UL, image.Partitions[4].LoadAddress);
+        Assert.Equal(PartitionKind.Fit, PartitionContent.Detect(image.Arch, image.Partitions[5]));
         Assert.Equal(File.ReadAllBytes(Fixture("zynq", "system.dtb")), image.Partitions[4].Data);
     }
 
@@ -90,7 +92,7 @@ public sealed class BootImageTests
         var images = image.GetImages();
         Assert.Equal(ZynqMPNames, images.Select(i => i.Name));
         Assert.Equal(2, images[2].Partitions.Count);
-        Assert.Equal(0x08000010UL, images[3].Partitions[0].ExecAddress);
+        Assert.Equal(0x10000010UL, images[3].Partitions[0].ExecAddress);
         Assert.Equal(0xFFFFFFFFUL, images[1].Partitions[0].LoadAddress);
         var bl31 = images[2].Partitions[0];
         Assert.Equal(1u, PartitionAttributes.Get(bl31.Attributes, PartitionAttributes.TrustZoneShift, 1));

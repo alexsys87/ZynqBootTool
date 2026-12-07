@@ -11,6 +11,7 @@ public enum PartitionKind
     Executable,
     UImage,
     DeviceTree,
+    Fit,
     Gzip,
     Data,
     Encrypted,
@@ -59,7 +60,7 @@ public static class PartitionContent
 
         if (d.Length >= 40 && BinaryPrimitives.ReadUInt32BigEndian(d) == 0xD00DFEED)
         {
-            return PartitionKind.DeviceTree;
+            return Payload.DeviceTrees.IsFit(d) ? PartitionKind.Fit : PartitionKind.DeviceTree;
         }
 
         if (d.Length >= 2 && d[0] == 0x1F && d[1] == 0x8B)

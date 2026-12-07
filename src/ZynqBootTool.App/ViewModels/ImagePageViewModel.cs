@@ -9,9 +9,25 @@ using ZynqBootTool.App.Localization;
 using ZynqBootTool.App.Services;
 using ZynqBootTool.Core.Bif;
 using ZynqBootTool.Core.Boot;
+using ZynqBootTool.Core.Payload;
 using PA = ZynqBootTool.Core.Boot.PartitionAttributes;
 
 namespace ZynqBootTool.App.ViewModels;
+
+/// <summary>A row of the checks list.</summary>
+public sealed record IssueRow(CheckSeverity Severity, string Text, BootPartition? Partition)
+{
+    public bool IsError => Severity == CheckSeverity.Error;
+
+    public bool IsWarning => Severity == CheckSeverity.Warning;
+
+    public string Mark => Severity switch
+    {
+        CheckSeverity.Error => "✖",
+        CheckSeverity.Warning => "⚠",
+        _ => "ℹ",
+    };
+}
 
 /// <summary>Editor of the open boot image: partition table, partition properties, boot header.</summary>
 public sealed partial class ImagePageViewModel : LocalizedViewModel
@@ -22,7 +38,6 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
     private readonly ImageSession _session;
     private readonly DialogService _dialogs;
     private bool _loading;
-    private string? _layoutError;
 
     public ImagePageViewModel(ImageSession session, DialogService dialogs)
     {
@@ -57,7 +72,28 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
 
     public ObservableCollection<PartitionRowViewModel> Rows { get; } = new();
 
-    public ObservableCollection<string> Warnings { get; } = new();
+    /// <summary>Image checks and remarks from reading the file.</summary>
+    public ObservableCollection<IssueRow> Issues { get; } = new();
+
+    public string IssuesSummary => Issues.Count == 0
+        ? Loc.Get("Check_None")
+        : Loc.Format("Check_Summary", Issues.Count(i => i.Severity == CheckSeverity.Error), Issues.Count(i => i.Severity == CheckSeverity.Warning));
+
+    /// <summary>What the selected partition holds (DTB, FIT, uImage, bitstream).</summary>
+    public string ContentTitle { get; private set; } = "";
+
+    public string ContentDetails { get; private set; } = "";
+
+    public bool HasContent => ContentTitle.Length > 0;
+
+    /// <summary>Selects the partition an issue is about.</summary>
+    public void ShowIssue(IssueRow? issue)
+    {
+        if (issue?.Partition is { } p)
+        {
+            Select(p);
+        }
+    }
 
     public IReadOnlyList<LocalizedOption<DestinationDevice>> Devices { get; }
 
@@ -214,6 +250,12 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             EditAttributes = p is null ? "" : "0x" + p.Attributes.ToString("X8", CultureInfo.InvariantCulture);
             LoadAttributeFields(p?.Attributes ?? 0);
             AttributesDescription = p is null ? "" : Describe(p.Attributes);
+            var info = p is null || Image is null ? null : PayloadInspector.Inspect(Image.Arch, p);
+            ContentTitle = info?.Title ?? "";
+            ContentDetails = info is null ? "" : (info.Details.TrimEnd() + (info.Problems.Count > 0 ? "\n\n" + string.Join("\n", info.Problems) : ""));
+            OnPropertyChanged(nameof(ContentTitle));
+            OnPropertyChanged(nameof(ContentDetails));
+            OnPropertyChanged(nameof(HasContent));
         }
         finally
         {
@@ -544,6 +586,13 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             return;
         }
 
+        int errors = Issues.Count(i => i.Severity == CheckSeverity.Error);
+        if (errors > 0 && !App.IsSmokeTest
+            && !await _dialogs.ConfirmAsync(Loc.Get("Confirm_ErrorsTitle"), Loc.Format("Confirm_ErrorsMessage", errors), Loc.Get("Confirm_SaveAnyway")))
+        {
+            return;
+        }
+
         try
         {
             var result = _session.Save(path);
@@ -785,8 +834,7 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
     {
         var selected = SelectedRow?.Partition;
         Rows.Clear();
-        Warnings.Clear();
-        _layoutError = null;
+        Issues.Clear();
         if (Image is { } image)
         {
             IReadOnlyList<long>? positions = null;
@@ -794,9 +842,9 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             {
                 positions = BootImageWriter.ComputeLayout(image).Positions;
             }
-            catch (BootImageException ex)
+            catch (BootImageException)
             {
-                _layoutError = ex.Message;
+                positions = null; // the checks below report the reason
             }
 
             for (int i = 0; i < image.Partitions.Count; i++)
@@ -804,14 +852,17 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
                 Rows.Add(new PartitionRowViewModel(image, image.Partitions[i], i, positions?[i]));
             }
 
-            foreach (var w in image.Warnings)
+            foreach (var issue in BootImageValidator.Validate(image).OrderBy(i => i.Severity))
             {
-                Warnings.Add(w);
+                string key = "Check_" + issue.Code;
+                string text = Loc.Format(key, issue.Args.Cast<object?>().ToArray());
+                var partition = issue.Partition is int index && index < image.Partitions.Count ? image.Partitions[index] : null;
+                Issues.Add(new IssueRow(issue.Severity, text, partition));
             }
 
-            if (_layoutError is not null)
+            foreach (var w in image.Warnings)
             {
-                Warnings.Insert(0, _layoutError);
+                Issues.Add(new IssueRow(CheckSeverity.Warning, w, null));
             }
 
             _loading = true;

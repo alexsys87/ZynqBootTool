@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ZynqBootTool.Core\ZynqBootTool.Core.csproj" />
+    <ProjectReference Include="..\..\src\ZynqBootTool.Cli\ZynqBootTool.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -9,6 +9,7 @@
   <data name="Error_Title" xml:space="preserve"><value>Error</value></data>
   <data name="Nav_Image" xml:space="preserve"><value>Boot image</value></data>
   <data name="Nav_Build" xml:space="preserve"><value>Build from BIF</value></data>
+  <data name="Nav_DeviceTree" xml:space="preserve"><value>Device tree</value></data>
   <data name="Nav_Structure" xml:space="preserve"><value>Structure</value></data>
   <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Arch_Zynq" xml:space="preserve"><value>Zynq-7000</value></data>
@@ -44,6 +45,7 @@
   <data name="Kind_Executable" xml:space="preserve"><value>Executable</value></data>
   <data name="Kind_UImage" xml:space="preserve"><value>U-Boot image</value></data>
   <data name="Kind_DeviceTree" xml:space="preserve"><value>Device tree</value></data>
+  <data name="Kind_Fit" xml:space="preserve"><value>FIT image</value></data>
   <data name="Kind_Gzip" xml:space="preserve"><value>Gzip data</value></data>
   <data name="Kind_Data" xml:space="preserve"><value>Data</value></data>
   <data name="Kind_Encrypted" xml:space="preserve"><value>Encrypted / signed</value></data>
@@ -91,6 +93,44 @@
   <data name="Prop_Attributes" xml:space="preserve"><value>Attribute word</value></data>
   <data name="Prop_Apply" xml:space="preserve"><value>Apply</value></data>
   <data name="Prop_Hint" xml:space="preserve"><value>Name, attributes and offset apply to the whole image (all its partitions); addresses to the selected partition.</value></data>
+  <data name="Content_Title" xml:space="preserve"><value>Contents</value></data>
+  <data name="Check_None" xml:space="preserve"><value>Checks: no problems found</value></data>
+  <data name="Check_Summary" xml:space="preserve"><value>Checks: {0} errors, {1} warnings</value></data>
+  <data name="Check_NoPartitions" xml:space="preserve"><value>The image has no partitions.</value></data>
+  <data name="Check_Layout" xml:space="preserve"><value>{0}</value></data>
+  <data name="Check_NoBootloader" xml:space="preserve"><value>There is no bootloader (FSBL): the BootROM can't start this image. This is fine only for an image that other software loads.</value></data>
+  <data name="Check_FsblTooLarge" xml:space="preserve"><value>The FSBL is {0}, more than the {1} the BootROM can load.</value></data>
+  <data name="Check_FsblOcmRegion" xml:space="preserve"><value>The FSBL is {0}, the FSBL area of the OCM (0xFFFC0000–0xFFFE9FFF) holds {1}.</value></data>
+  <data name="Check_FsblLoadAddress" xml:space="preserve"><value>The FSBL is loaded at {0}, but the BootROM copies it to {1}.</value></data>
+  <data name="Check_FsblEntry" xml:space="preserve"><value>The FSBL entry point {0} is outside its code ({1}–{2}).</value></data>
+  <data name="Check_FsblCpu" xml:space="preserve"><value>The FSBL can run only on A53-0, R5-0 or R5 lockstep, not on {0}.</value></data>
+  <data name="Check_HeaderCore" xml:space="preserve"><value>The boot header starts the FSBL on {0}, but the bootloader partition is for {1}.</value></data>
+  <data name="Check_PmuTooLarge" xml:space="preserve"><value>The PMU firmware is {0}, more than the {1} of PMU RAM.</value></data>
+  <data name="Check_EntryOutside" xml:space="preserve"><value>"{0}": the entry point {1} is outside the loaded data.</value></data>
+  <data name="Check_Overlap" xml:space="preserve"><value>"{0}" ({1}–{2}) overlaps "{3}" ({4}–{5}) in memory.</value></data>
+  <data name="Check_R5AArch64" xml:space="preserve"><value>"{0}" is for {1} but marked AArch64: Cortex-R5 runs only 32-bit code.</value></data>
+  <data name="Check_BitstreamFamily" xml:space="preserve"><value>"{0}" is a bitstream for {1}, which is not a {2} device.</value></data>
+  <data name="Check_BitstreamDevice" xml:space="preserve"><value>"{0}" configures {1}.</value></data>
+  <data name="Check_Payload" xml:space="preserve"><value>"{0}": {1}</value></data>
+  <data name="Check_TooManyImages" xml:space="preserve"><value>{0} images, more than bootgen makes room for ({1}): the header tables grow, which the BootROM accepts.</value></data>
+  <data name="Check_Security" xml:space="preserve"><value>The image uses encryption or authentication: after a rebuild signatures may no longer match.</value></data>
+  <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>The image has errors</value></data>
+  <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>The checks found {0} errors: the image may not boot.</value></data>
+  <data name="Dt_Header" xml:space="preserve"><value>Device tree</value></data>
+  <data name="Dt_Description" xml:space="preserve"><value>Device trees of the open image: DTB partitions and flat_dt images inside FIT (image.ub). Edit the source or only the kernel command line; in a FIT the hashes are recalculated.</value></data>
+  <data name="Dt_Tree" xml:space="preserve"><value>Tree:</value></data>
+  <data name="Dt_Summary" xml:space="preserve"><value>{0} · {1} · {2} nodes</value></data>
+  <data name="Dt_ApplyBootargs" xml:space="preserve"><value>Apply bootargs</value></data>
+  <data name="Dt_ApplyDts" xml:space="preserve"><value>Compile and put into the image</value></data>
+  <data name="Dt_Revert" xml:space="preserve"><value>Revert</value></data>
+  <data name="Dt_Import" xml:space="preserve"><value>Import DTS/DTB…</value></data>
+  <data name="Dt_ExportDts" xml:space="preserve"><value>Save DTS…</value></data>
+  <data name="Dt_ExportDtb" xml:space="preserve"><value>Save DTB…</value></data>
+  <data name="Dt_Modified" xml:space="preserve"><value>edited, not applied</value></data>
+  <data name="Dt_None" xml:space="preserve"><value>The open image has no device tree. Open an image with a DTB or FIT partition.</value></data>
+  <data name="Dt_CompileFailed" xml:space="preserve"><value>The DTS has errors (double-click a message to go to its line).</value></data>
+  <data name="Dt_Imported" xml:space="preserve"><value>DTS loaded into the editor: check it and press "Compile and put into the image".</value></data>
+  <data name="Dt_Applied" xml:space="preserve"><value>{0}: device tree updated. Save the image to write it.</value></data>
   <data name="Header_Title" xml:space="preserve"><value>Boot header</value></data>
   <data name="Header_KeySource" xml:space="preserve"><value>Key source</value></data>
   <data name="Header_NotEncrypted" xml:space="preserve"><value>not encrypted</value></data>

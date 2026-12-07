@@ -7,6 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Used by ItbEditor/Util/Compression.cs (code shared with ItbEditor). -->
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="K4os.Compression.LZ4.Streams" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="ZynqBootTool.Core.Tests" />
   </ItemGroup>
 

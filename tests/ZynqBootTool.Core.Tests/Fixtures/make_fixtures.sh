@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Regenerates the reference images used by the tests. Needs: arm-none-eabi and aarch64-linux-gnu binutils,
+# dtc and mkimage (device-tree-compiler, u-boot-tools),
 # Xilinx bootgen (github.com/Xilinx/bootgen) and zynq-mkbootimage (github.com/antmicro/zynq-mkbootimage).
 #   BOOTGEN=/path/bootgen MKBOOTIMAGE=/path/mkbootimage ./make_fixtures.sh
 set -euo pipefail
@@ -54,7 +55,7 @@ cp zynq/fsbl.elf zynq_multi/fsbl.elf; cp zynq/u-boot.elf zynq_multi/u-boot.elf
 aarch64-linux-gnu-as $W/a64.s -o $W/a64.o
 aarch64-linux-gnu-ld -z max-page-size=0x1000 -Ttext=0xfffc0000 -Tdata=0xfffd0000 $W/a64.o -o zynqmp/fsbl_a53.elf
 aarch64-linux-gnu-ld -z max-page-size=0x1000 -Ttext=0x08000000 $W/a64.o -o zynqmp/bl31.elf
-aarch64-linux-gnu-ld -z max-page-size=0x1000 -Ttext=0x08000000 -e 0x08000010 $W/a64.o -o zynqmp/app64.elf
+aarch64-linux-gnu-ld -z max-page-size=0x1000 -Ttext=0x10000000 -e 0x10000010 $W/a64.o -o zynqmp/app64.elf
 arm-none-eabi-as $W/pmu.s -o $W/pmu.o && arm-none-eabi-ld -z max-page-size=0x1000 -Ttext=0xffdc0000 $W/pmu.o -o zynqmp/pmufw.elf
 arm-none-eabi-ld -z max-page-size=0x1000 -Ttext=0x10 $W/fsbl.o -o zynqmp/fsbl32.elf
 
@@ -62,21 +63,34 @@ python3 - <<'P'
 import struct, random
 random.seed(7)
 rnd = lambda n: bytes(random.getrandbits(8) for _ in range(n))
-payload = bytes([0xff]*32) + bytes.fromhex("000000bb11220044ffffffffffffffffaa995566") + rnd(1000)
+def payload(idcode):
+    # dummy words, bus width detection, sync word, NOP, write IDCODE, then random "configuration data"
+    return (bytes([0xff]*32) + bytes.fromhex("000000bb11220044ffffffffffffffffaa995566" "20000000" "30018001")
+            + struct.pack(">I", idcode) + rnd(1000))
 def sec(k, s): s = s.encode() + b'\0'; return k.encode() + struct.pack(">H", len(s)) + s
-def bit(part):
+def bit(part, idcode):
+    data = payload(idcode)
     h = bytes.fromhex("00090ff00ff00ff00ff0000001") + sec('a', "top;UserID=0XFFFFFFFF") + sec('b', part) + sec('c', "2026/12/07") + sec('d', "12:00:00")
-    return h + b'e' + struct.pack(">I", len(payload)) + payload
-open("zynq/system.bit", "wb").write(bit("7z020clg400"))
-open("zynqmp/zu.bit", "wb").write(bit("xczu9egffvb"))
+    return h + b'e' + struct.pack(">I", len(data)) + data
+open("zynq/system.bit", "wb").write(bit("7z020clg400", 0x13727093))
+open("zynqmp/zu.bit", "wb").write(bit("xczu9egffvb", 0x24738093))
 open("zynq/data.bin", "wb").write(rnd(1001))
 open("zynqmp/data.bin", "wb").write(rnd(1001))
-open("zynq/system.dtb", "wb").write(bytes.fromhex("d00dfeed") + rnd(300))
-open("zynqmp/system.dtb", "wb").write(bytes.fromhex("d00dfeed") + rnd(300))
+open("zynq/kernel.bin", "wb").write(rnd(3000))
 P
+
+# Device trees (with labels and __symbols__), a FIT with a kernel and that DTB, a legacy uImage.
+dtc -q -@ -p 256 -I dts -O dtb -o zynq/system.dtb zynq/system.dts
+dtc -q -@ -p 256 -I dts -O dtb -o zynqmp/system.dtb zynqmp/system.dts
+export SOURCE_DATE_EPOCH=1796601600
+(cd zynq && mkimage -q -f image.its image.ub)
+mkimage -q -A arm64 -O linux -T kernel -C none -a 0x200000 -e 0x200000 -n "Test kernel" -d zynq/kernel.bin zynqmp/kernel.uimg
 
 (cd zynq && $BOOTGEN -arch zynq -image boot.bif -o expected.bin -w on >/dev/null && $MKBOOTIMAGE mkbootimage.bif mkbootimage.bin >/dev/null)
 (cd zynq_multi && $BOOTGEN -arch zynq -image boot.bif -o expected.bin -w on >/dev/null)
 (cd zynqmp && $BOOTGEN -arch zynqmp -image boot.bif -o expected.bin -w on >/dev/null && $BOOTGEN -arch zynqmp -image attrs.bif -o attrs.bin -w on >/dev/null && $MKBOOTIMAGE -u mkbootimage.bif mkbootimage.bin >/dev/null)
+# bootgen -process_bitstream bin: bitstreams as the FPGA manager loads them
+(cd zynq && printf 'all:\n{\n system.bit\n}\n' > $W/z.bif && cp system.bit $W/ && (cd $W && $BOOTGEN -arch zynq -image z.bif -process_bitstream bin -w on >/dev/null) && cp $W/system.bit.bin .)
+(cd zynqmp && printf 'all:\n{\n [destination_device=pl] zu.bit\n}\n' > $W/zm.bif && cp zu.bit $W/ && (cd $W && $BOOTGEN -arch zynqmp -image zm.bif -process_bitstream bin -w on >/dev/null) && cp $W/zu.bit.bin .)
 rm -rf $W
 echo done

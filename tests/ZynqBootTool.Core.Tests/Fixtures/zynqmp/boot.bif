@@ -5,5 +5,6 @@ the_ROM_image:
   [destination_device=pl]zu.bit
   [destination_cpu=a53-0, exception_level=el-3, trustzone]bl31.elf
   [destination_cpu=a53-0, exception_level=el-2]app64.elf
+  [destination_cpu=a53-0, exception_level=el-2, load=0x01000000]kernel.uimg
   [load=0x100000, destination_cpu=a53-0]system.dtb
 }

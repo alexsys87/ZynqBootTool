@@ -1,0 +1,28 @@
+/dts-v1/;
+
+/ {
+	model = "Test ZynqMP board";
+	compatible = "xlnx,zynqmp-test", "xlnx,zynqmp";
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	chosen {
+		bootargs = "console=ttyPS0,115200 earlycon root=/dev/mmcblk1p2 rw rootwait";
+		stdout-path = "serial0:115200n8";
+	};
+
+	aliases {
+		serial0 = &uart1;
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x80000000>;
+	};
+
+	uart1: serial@ff010000 {
+		compatible = "xlnx,xuartps", "cdns,uart-r1p8";
+		reg = <0xff010000 0x1000>;
+		status = "okay";
+	};
+};

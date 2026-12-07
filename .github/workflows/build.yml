@@ -65,6 +65,22 @@ jobs:
           path: publish/standalone/ZynqBootTool.exe
           if-no-files-found: error
 
+      # The command line tool goes next to the application: the MSI installs it and puts it on the PATH.
+      - name: Publish command line tool
+        run: |
+          dotnet publish src/ZynqBootTool.Cli -f net${{ matrix.dotnet }}.0 -r win-x64 -p:PublishProfile=standalone -o publish/standalone
+          ./publish/standalone/zynqboottool-cli.exe --version
+          ./publish/standalone/zynqboottool-cli.exe -arch zynqmp -image tests/ZynqBootTool.Core.Tests/Fixtures/zynqmp/boot.bif -o cli-test.bin -w on
+          if ((Get-FileHash cli-test.bin).Hash -ne (Get-FileHash tests/ZynqBootTool.Core.Tests/Fixtures/zynqmp/expected.bin).Hash) { throw 'zynqboottool-cli built a different image than bootgen' }
+          ./publish/standalone/zynqboottool-cli.exe check tests/ZynqBootTool.Core.Tests/Fixtures/zynqmp/expected.bin
+          if ($LASTEXITCODE -ne 0) { throw 'zynqboottool-cli check failed' }
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: zynqboottool-cli-net${{ matrix.dotnet }}-win-x64
+          path: publish/standalone/zynqboottool-cli.exe
+          if-no-files-found: error
+
       # Starts the real program: every page, both themes and languages (see SmokeTest.cs); exits with a code.
       - name: Smoke test of the application
         run: |
@@ -110,4 +126,35 @@ jobs:
         with:
           name: ZynqBootTool-net${{ matrix.dotnet }}-win-x64-msi
           path: artifacts/*.msi
+          if-no-files-found: error
+
+  # The core and the command line tool on Linux: tests, trimmed single-file publish, smoke test of the executable.
+  cli-linux:
+    name: CLI .NET ${{ matrix.dotnet }} / Linux x64
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dotnet: ['8', '10']
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Test core and command line
+        run: dotnet test tests/ZynqBootTool.Core.Tests -c Release -f net${{ matrix.dotnet }}.0
+
+      - name: Publish and smoke-test zynqboottool-cli
+        run: |
+          dotnet publish src/ZynqBootTool.Cli -f net${{ matrix.dotnet }}.0 -r linux-x64 -p:PublishProfile=standalone -o publish/linux-x64
+          tests/cli-smoke.sh publish/linux-x64/zynqboottool-cli
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: zynqboottool-cli-net${{ matrix.dotnet }}-linux-x64
+          path: publish/linux-x64/zynqboottool-cli
           if-no-files-found: error

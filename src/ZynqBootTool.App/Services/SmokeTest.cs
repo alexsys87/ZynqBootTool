@@ -13,7 +13,7 @@ public static class SmokeTest
 {
     public const string Argument = "--smoke-test";
 
-    private static readonly Type[] Pages = [typeof(ImagePage), typeof(BuildPage), typeof(StructurePage), typeof(SettingsPage)];
+    private static readonly Type[] Pages = [typeof(ImagePage), typeof(BuildPage), typeof(DeviceTreePage), typeof(StructurePage), typeof(SettingsPage)];
 
     public static string LogPath => Path.Combine(SettingsService.DataFolder, "smoke.log");
 
@@ -37,6 +37,8 @@ public static class SmokeTest
             {
                 var read = session.Open(imageFile);
                 window.ShowPage(typeof(ImagePage));
+                await Task.Delay(500);
+                window.ShowPage(typeof(DeviceTreePage));
                 await Task.Delay(500);
                 window.ShowPage(typeof(StructurePage));
                 await Task.Delay(400);
