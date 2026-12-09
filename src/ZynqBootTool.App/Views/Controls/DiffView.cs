@@ -47,7 +47,7 @@ public sealed class DiffView : TextEditor
         private static readonly Brush MarkDark = Frozen(Color.FromRgb(0xFF, 0x7B, 0x72));
         private static readonly Brush MarkLight = Frozen(Color.FromRgb(0xC0, 0x20, 0x20));
 
-        private static Brush Frozen(Color c)
+        private static SolidColorBrush Frozen(Color c)
         {
             var b = new SolidColorBrush(c);
             b.Freeze();
