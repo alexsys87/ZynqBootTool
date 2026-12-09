@@ -788,3 +788,83 @@ internal sealed class VerifyCommand : Command
         return fail ? 1 : 0;
     }
 }
+
+internal sealed class SignCommand : Command
+{
+    public override string Name => "sign";
+    public override string Summary => "sign an image with RSA keys (again), or remove its signatures and checksums";
+    public override string Arguments => "<BOOT.BIN>";
+    public override string Details =>
+        "Signed or checksummed partitions are turned back into plain data first (encrypted ones are kept), then the\n" +
+        "image is written with new certificates: the partitions chosen with -p (default: all) are authenticated and\n" +
+        "a header certificate is added, as bootgen does. Keys: PEM, 2048-bit for Zynq-7000, 4096-bit for ZynqMP.\n" +
+        "With --remove the signatures and checksums are dropped instead.";
+
+    public override IReadOnlyList<OptionSpec> Options { get; } = new[]
+    {
+        Common.Arch,
+        Common.Out,
+        Common.InPlace,
+        new OptionSpec(new[] { "--psk" }, "PEM", "primary secret key (signs the SPK)"),
+        new OptionSpec(new[] { "--ssk" }, "PEM", "secondary secret key (signs headers and partitions)"),
+        new OptionSpec(new[] { "-p", "--partitions" }, "LIST", "partitions to authenticate: numbers or image names, comma separated"),
+        new OptionSpec(new[] { "--spk-id" }, "N", "ZynqMP: SPK ID (default 0)"),
+        new OptionSpec(new[] { "--ppk-select" }, "N", "ZynqMP: PPK eFuse set, 0 or 1"),
+        new OptionSpec(new[] { "--spk-select" }, "SEL", "ZynqMP: spk-efuse (default) or user-efuse"),
+        new OptionSpec(new[] { "--remove" }, null, "remove signatures and checksums instead of signing"),
+        Common.NoCheck,
+    };
+
+    public override int Execute(ParsedArgs a, CliContext ctx)
+    {
+        var image = Common.Load(a).Image;
+        if (a.Has("remove"))
+        {
+            int removed = BootImageEditor.Unprotect(image, keepProtection: false);
+            ctx.Out.WriteLine(Common.Inv($"{removed} partition(s) without signatures or checksums now"));
+            return Common.Save(a, image, ctx);
+        }
+
+        var security = image.Security ?? new SecuritySettings();
+        security.PrimaryKey = RsaSigningKey.FromFile(a.Require("psk", "the primary secret key"));
+        security.SecondaryKey = RsaSigningKey.FromFile(a.Require("ssk", "the secondary secret key"));
+        if (a.GetNumber("spk-id") is { } id)
+        {
+            security.SpkId = (uint)id;
+        }
+
+        if (a.GetNumber("ppk-select") is { } ppk)
+        {
+            security.PpkSelect = ppk <= 1 ? (uint)ppk : throw new UsageException("--ppk-select is 0 or 1");
+        }
+
+        if (a.Get("spk-select") is { } sel)
+        {
+            security.SpkSelect = sel.ToLowerInvariant() switch
+            {
+                "spk-efuse" => SpkSelect.SpkEfuse,
+                "user-efuse" => SpkSelect.UserEfuse,
+                _ => throw new UsageException("--spk-select is spk-efuse or user-efuse"),
+            };
+        }
+
+        image.Security = security;
+        int unwrapped = BootImageEditor.Unprotect(image);
+        var targets = a.Get("partitions") is { } list
+            ? list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .SelectMany(s => BootImageEditor.GroupOf(image, Common.Select(image, s))).Distinct().ToList()
+            : image.Partitions.ToList();
+        foreach (var p in targets)
+        {
+            if (p.IsRaw)
+            {
+                throw new CliException($"'{p.ImageName}' is encrypted and kept as read: it can't be signed again here");
+            }
+
+            p.Attributes = PartitionAttributes.Set(p.Attributes, PartitionAttributes.RsaShift, 1, 1);
+        }
+
+        ctx.Out.WriteLine(Common.Inv($"{targets.Count} partition(s) to authenticate ({unwrapped} had signatures or checksums)"));
+        return Common.Save(a, image, ctx);
+    }
+}

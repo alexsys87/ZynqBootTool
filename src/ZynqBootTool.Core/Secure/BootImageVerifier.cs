@@ -87,9 +87,16 @@ public static class BootImageVerifier
             }
         }
 
-        if (!zynq && read.ImageHeaderTable.Length > 4 && read.ImageHeaderTable[4] != 0)
+        if (read.ImageHeaderTable.Length > 4 && read.ImageHeaderTable[4] is not (0 or 0xFFFFFFFF))
         {
-            VerifyZynqMPHeaders(file, read, items, spkIds, Ppk);
+            if (zynq)
+            {
+                VerifyZynqHeaders(file, read, items, Ppk);
+            }
+            else
+            {
+                VerifyZynqMPHeaders(file, read, items, spkIds, Ppk);
+            }
         }
 
         for (int index = 0; index < read.PartitionHeaders.Count; index++)
@@ -127,6 +134,11 @@ public static class BootImageVerifier
         long total = (long)w[2] * 4;
         long ac = (long)w[10] * 4;
         uint checksumType = PartitionAttributes.ChecksumType(attributes);
+
+        if (w[0] != w[1])
+        {
+            items.Add(new VerifyItem(name, "Encryption", VerifyStatus.NotChecked, "AES-CBC encrypted: the contents can't be checked without the key"));
+        }
 
         if (checksumType != 0)
         {
@@ -177,6 +189,27 @@ public static class BootImageVerifier
         sha.AppendData(file, (int)data, length);
         items.Add(Signature(name, "Partition signature", spkKey, cert.Slice(0x5C0, ZynqKeySize).ToArray(), littleEndian: true, Sha256Info, sha.GetHashAndReset(),
             string.Create(CultureInfo.InvariantCulture, $"{length} bytes signed{(bootloader ? " with the boot header" : "")}")));
+    }
+
+    private static void VerifyZynqHeaders(byte[] file, ReadResult read, List<VerifyItem> items, PpkSink ppk)
+    {
+        long ac = (long)read.ImageHeaderTable[4] * 4;
+        long start = read.Image.Header[BootHeader.OffImageHeaderTable];
+        if (!Fits(file, ac, ZynqCertSize) || start <= 0 || start >= ac)
+        {
+            items.Add(new VerifyItem(HeadersTarget, "Header signature", VerifyStatus.Invalid, "the header certificate is outside the file"));
+            return;
+        }
+
+        var cert = file.AsSpan((int)ac, ZynqCertSize);
+        ppk(cert, 0x40, 0x240, HeadersTarget);
+        var spkHash = SHA256.HashData(cert.Slice(0x280, 0x240));
+        items.Add(Signature(HeadersTarget, "SPK signature", ZynqKey(cert.Slice(0x40, 0x240)), cert.Slice(0x4C0, ZynqKeySize).ToArray(), littleEndian: true,
+            Sha256Info, spkHash, "certificate header 0x" + BinaryPrimitives.ReadUInt32LittleEndian(cert).ToString("X", CultureInfo.InvariantCulture)));
+        int length = (int)(ac + ZynqCertSize - ZynqKeySize - start);
+        var hash = SHA256.HashData(file.AsSpan((int)start, length));
+        items.Add(Signature(HeadersTarget, "Header signature", ZynqKey(cert.Slice(0x280, 0x240)), cert.Slice(0x5C0, ZynqKeySize).ToArray(), littleEndian: true,
+            Sha256Info, hash, string.Create(CultureInfo.InvariantCulture, $"0x{start:X}–0x{start + length:X}")));
     }
 
     /// <summary>Zynq keys are stored little-endian: modulus, Montgomery extension, exponent.</summary>

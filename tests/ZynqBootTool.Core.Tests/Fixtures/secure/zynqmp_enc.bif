@@ -1,0 +1,11 @@
+img: {
+ [keysrc_encryption] efuse_red_key
+ [pskfile] keys/psk4096.pem
+ [sskfile] keys/ssk4096.pem
+ [auth_params] ppk_select=1; spk_id=0x12
+ [pmufw_image] ../zynqmp/pmufw.elf
+ [bootloader, destination_cpu=a53-0, encryption=aes, aeskeyfile=aes/mp_a0.nky, authentication=rsa] ../zynqmp/fsbl_a53.elf
+ [destination_device=pl, encryption=aes, aeskeyfile=aes/mp_a1.nky, authentication=rsa] ../zynqmp/zu.bit
+ [destination_cpu=a53-0, exception_level=el-3, trustzone, encryption=aes, aeskeyfile=aes/mp_a2.nky, authentication=rsa] ../zynqmp/bl31.elf
+ [load=0x100000, destination_cpu=a53-0, encryption=aes, aeskeyfile=aes/mp_a3.nky] ../zynqmp/data.bin
+}

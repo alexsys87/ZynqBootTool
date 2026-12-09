@@ -37,7 +37,7 @@ public sealed class VerifyTests
     [Theory]
     [InlineData("zynq_md5.bin", 3, 0)]
     [InlineData("zynqmp_sha3.bin", 5, 0)]
-    [InlineData("zynq_auth.bin", 1, 8)]
+    [InlineData("zynq_auth.bin", 1, 10)]
     [InlineData("zynqmp_auth.bin", 0, 13)]
     public void BootgenImages_AreValid(string name, int checksums, int signatures)
     {

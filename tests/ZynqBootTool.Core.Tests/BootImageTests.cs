@@ -240,11 +240,17 @@ public sealed class BootImageTests
     }
 
     [Fact]
-    public void Bif_RejectsSecurityAttributes()
+    public void Bif_RejectsUnsupportedSecurityAttributes()
     {
-        var doc = BifDocument.Parse("img: { [bootloader, encryption=aes] fsbl.elf }");
+        var doc = BifDocument.Parse("img: { [ppkfile] ppk.pem [bootloader] fsbl.elf }");
         var ex = Expect.Throws<BootImageException>(() => BifBuilder.Build(doc, BootArch.Zynq, _ => Array.Empty<byte>()));
-        Assert.Contains("encryption", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("ppkfile", ex.Message, StringComparison.Ordinal);
+        doc = BifDocument.Parse("img: { [bootloader, encryption=des] fsbl.elf }");
+        ex = Expect.Throws<BootImageException>(() => BifBuilder.Build(doc, BootArch.Zynq, _ => new byte[16]));
+        Assert.Contains("encryption=des", ex.Message, StringComparison.Ordinal);
+        doc = BifDocument.Parse("img: { [bootloader, checksum=sha3] fsbl.elf }");
+        ex = Expect.Throws<BootImageException>(() => BifBuilder.Build(doc, BootArch.Zynq, _ => new byte[16]));
+        Assert.Contains("checksum=sha3", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

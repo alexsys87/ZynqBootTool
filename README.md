@@ -19,7 +19,22 @@
   тот же образ байт в байт.
 - **Собрать из BIF** (синтаксис bootgen): `bootloader`, `pmufw_image`, `load`, `startup`, `offset`,
   `destination_device`, `destination_cpu`, `exception_level`, `trustzone`, `partition_owner`,
-  `early_handoff`, `big_endian`, `hivec`, `boot_device`, `init` (регистры).
+  `early_handoff`, `big_endian`, `hivec`, `boot_device`, `init` (регистры), а также защита —
+  `checksum=`, `authentication=rsa`, `encryption=aes`, `[pskfile]`, `[sskfile]`, `[auth_params]`,
+  `[keysrc_encryption]`, `[aeskeyfile]` / `aeskeyfile=` (см. ниже).
+- **Защита образа** (создание, как bootgen, байт в байт с его выходом — проверено на образах bootgen):
+  - контрольные суммы: MD5 (Zynq), SHA3 (ZynqMP; у FSBL — Keccak, сумма в конце раздела);
+  - RSA-аутентификация: Zynq RSA-2048 + SHA-256, ZynqMP RSA-4096 + SHA3-384; сертификат заголовков,
+    подпись загрузочного заголовка, битстрим блоками по 8 МБ; ключи PSK/SSK в PEM, SPK ID, выбор PPK
+    и `spk_select`; хэш PPK для eFuse (как `-efuseppkbits`);
+  - шифрование AES: Zynq — AES-256-CBC + HMAC (файл `.nky` с Key 0, StartCBC, HMAC), ZynqMP —
+    AES-256-GCM с защищённым заголовком (по файлу `.nky` на раздел; Key 0 / IV 0 общие, IV 0 — в
+    загрузочном заголовке); источник ключа BBRAM или eFuse. Недостающие `.nky` создаются со случайными
+    ключами, как у bootgen;
+  - в редакторе: отметки «контрольная сумма / подпись RSA / шифрование AES» у раздела и раздел «Защита»
+    с ключами; «Снять подписи для правки» превращает подписанный образ в обычные данные, после правки он
+    подписывается заново при сохранении (те же ключи дают тот же образ байт в байт);
+  - в CLI: BIF в режиме bootgen и команда `sign` (подписать заново или снять подписи).
 - **Структура**: дамп заголовков в духе `bootgen -read` с проверкой контрольных сумм и описанием
   содержимого разделов.
 - **Дерево устройств**: DTB-разделы и flat_dt-образы внутри FIT (`image.ub`) — декомпиляция в DTS,
@@ -52,10 +67,11 @@ ELF с несколькими PT_LOAD, бинарники с `load/startup`, `of
 раскладка становится как у bootgen). Тесты — `tests/ZynqBootTool.Core.Tests`, эталонные образы
 пересоздаются скриптом `tests/ZynqBootTool.Core.Tests/Fixtures/make_fixtures.sh`.
 
-Ограничения: шифрование и подпись (RSA/AES, `authentication=`, `encryption=`, `checksum=`) не
-создаются — их можно только проверить (`verify`). Такие разделы при чтении сохраняются «как есть»,
-но после пересборки подписи и контрольные суммы могут перестать совпадать — программа предупреждает,
-а `verify` покажет, какие именно. Versal (PDI) — другой формат, не поддерживается.
+Ограничения защиты: не поддерживаются PUF, «серые»/«чёрные» ключи, операционный ключ (`Key Opt`),
+смена ключей по блокам (`blocks=`), ECDSA, заранее подписанные данные (`ppkfile`/`spkfile` без секретных
+ключей, `spksignature`), шифрование битстримов Zynq-7000. Зашифрованные разделы прочитанного образа
+хранятся «как есть» (ключа к ним нет), подписанные — тоже, пока их не «снять» для правки; программа
+предупреждает, если такой образ пересобирается. Versal (PDI) — другой формат, не поддерживается.
 
 Работа с FDT/DTS, FIT и uImage и редактор DTS взяты без изменений из [ItbEditor](https://github.com/alexsys87/ItbEditor)
 (`src/ZynqBootTool.Core/ItbEditor`, там же — откуда и как обновлять); сжатие FIT — управляемые
@@ -69,6 +85,8 @@ ELF с несколькими PT_LOAD, бинарники с `load/startup`, `of
 zynqboottool-cli -arch zynqmp -image boot.bif -o BOOT.BIN -w on     # побайтово как bootgen
 zynqboottool-cli -arch zynqmp -read BOOT.BIN                        # заголовки
 zynqboottool-cli -arch zynq -image bit.bif -process_bitstream bin   # system.bit.bin для FPGA manager
+zynqboottool-cli -arch zynqmp -image secure.bif -o BOOT.BIN -efuseppkbits ppk.txt   # подписанный образ + хэш PPK
+zynqboottool-cli -arch zynq -image enc.bif -o BOOT.BIN -encrypt efuse               # Zynq: источник ключа AES
 ```
 
 | Команда | Что делает |
@@ -83,6 +101,7 @@ zynqboottool-cli -arch zynq -image bit.bif -process_bitstream bin   # system.bit
 | `add`, `remove` | добавить файл с атрибутами как в BIF (`--bootloader`, `--load`, `--cpu`, `--el`…) / удалить образ |
 | `dts`, `dtb` | дерево устройств в DTS (`-p system.dtb`, `-p image.ub:fdt-1`) и обратно в образ |
 | `bootargs` | показать или заменить `/chosen/bootargs` во всех деревьях образа |
+| `sign` | подписать образ (снова) ключами `--psk`/`--ssk` (`-p` — какие разделы, `--spk-id`, `--ppk-select`, `--spk-select`) или снять подписи и суммы (`--remove`) |
 | `verify` | контрольные суммы и RSA-подписи; `--ppk-hash HEX` — сверить хэш PPK, `--require` — ошибка, если образ не подписан; код 1 при сбое |
 | `compare` | сравнить два образа; `-p` — подробно одну пару (diff DTS или hex, `--hex`), `--all` — все поля, `--exit-code` — код 1 при различиях |
 

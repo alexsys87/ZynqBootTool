@@ -219,4 +219,75 @@ public static class BootImageEditor
 
         image.PmuFirmware = content is null ? null : ElfFile.IsElf(content) ? ElfFile.Parse(content).Combine().Data : content;
     }
+
+    /// <summary>
+    /// Turns partitions kept as read (signed or checksummed, not encrypted) back into plain data, so they can be
+    /// edited and signed again on save: certificates and checksums are dropped, the attribute bits stay (they ask
+    /// the writer for new ones; clear them with <paramref name="keepProtection"/> = false). Encrypted partitions
+    /// stay as they are. Returns the number of partitions converted.
+    /// </summary>
+    public static int Unprotect(BootImage image, bool keepProtection = true)
+    {
+        int count = 0;
+        foreach (var p in image.Partitions)
+        {
+            if (p.Raw is not { } raw || raw.EncryptedWords != raw.UnencryptedWords || PartitionAttributes.IsEncrypted(image.Arch, p.Attributes)
+                || (p.IsBootloader && image.Header.KeySource != 0))
+            {
+                continue;
+            }
+
+            int length = (int)Math.Min(p.Data.Length, raw.UnencryptedWords * 4L);
+            var data = p.Data.AsSpan(0, length);
+            if (p.IsBootloader && image.RawBootLengths is { } bl)
+            {
+                if (image.Arch == BootArch.ZynqMP)
+                {
+                    int pmu = (int)bl.Word34;
+                    int fsblStart = (int)BootLayout.Align(pmu, 4);
+                    int fsbl = (int)Math.Min(bl.Word3C, (uint)Math.Max(0, length - fsblStart));
+                    image.PmuFirmware = pmu > 0 ? data[..pmu].ToArray() : null;
+                    data = data.Slice(fsblStart, fsbl);
+                }
+                else
+                {
+                    data = data[..(int)Math.Min(bl.Word34, (uint)length)];
+                }
+
+                image.RawBootLengths = null;
+            }
+            else if (image.Arch == BootArch.Zynq && PartitionAttributes.GetDestinationDevice(image.Arch, p.Attributes) != DestinationDevice.PL)
+            {
+                int head = (int)PartitionAttributes.Get(p.Attributes, PartitionAttributes.ZynqHeadAlignShift, 3);
+                int tail = (int)PartitionAttributes.Get(p.Attributes, PartitionAttributes.ZynqTailAlignShift, 3);
+                if (head + tail < data.Length)
+                {
+                    data = data.Slice(head, data.Length - head - tail);
+                }
+            }
+
+            p.Data = data.ToArray();
+            p.Raw = null;
+            p.ChecksumOffset = 0;
+            p.AuthCertOffset = 0;
+            if (!keepProtection)
+            {
+                p.Attributes = PartitionAttributes.Set(PartitionAttributes.Set(p.Attributes, PartitionAttributes.ChecksumShift, 7, 0), PartitionAttributes.RsaShift, 1, 0);
+            }
+
+            if (image.Arch == BootArch.ZynqMP && PartitionAttributes.GetDestinationDevice(image.Arch, p.Attributes) == DestinationDevice.PL)
+            {
+                p.Attributes = PartitionAttributes.Set(p.Attributes, PartitionAttributes.AuthBlockShift, 7, 0);
+            }
+
+            count++;
+        }
+
+        if (image.Arch == BootArch.ZynqMP && count > 0 && !image.Partitions.Any(p => p.IsRaw))
+        {
+            image.Header.Attributes &= ~0x300u; // FSBL checksum bits: set again by the writer when asked for
+        }
+
+        return count;
+    }
 }

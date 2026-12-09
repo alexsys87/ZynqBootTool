@@ -44,6 +44,13 @@ public sealed class BootPartition
 
     public bool IsRaw => Raw is not null;
 
+    /// <summary>The writer encrypts this partition (BIF encryption=aes); keys come from <see cref="AesKeys"/>
+    /// (ZynqMP: one key file per partition) or from <see cref="BootImage.Security"/> (Zynq: one for the image).</summary>
+    public bool Encrypt { get; set; }
+
+    /// <summary>ZynqMP: the partition's AES key file (Key 0 and IV 0 shared by the image, Key 1 / IV 1 its own).</summary>
+    public Secure.AesKeyFile? AesKeys { get; set; }
+
     public BootPartition Clone()
     {
         var p = (BootPartition)MemberwiseClone();
@@ -88,10 +95,19 @@ public sealed class BootImage
 
     public BootPartition? Bootloader => Partitions.FirstOrDefault(p => p.IsBootloader);
 
-    /// <summary>The image uses encryption or authentication: a rebuild may make it unbootable.</summary>
-    public bool UsesSecurity =>
-        Header.KeySource != 0 || Partitions.Any(p => p.IsRaw ||
-            PartitionAttributes.IsAuthenticated(p.Attributes) || PartitionAttributes.IsEncrypted(Arch, p.Attributes));
+    /// <summary>Keys and options for the checksums and signatures the writer creates (null: none given).</summary>
+    public Secure.SecuritySettings? Security { get; set; }
+
+    /// <summary>The image keeps encrypted or signed data as read (raw partitions, an encryption key source):
+    /// a rebuild may make it unbootable.</summary>
+    public bool UsesSecurity => (Header.KeySource != 0 && !GeneratesEncryption) || Partitions.Any(p => p.IsRaw);
+
+    /// <summary>Some partitions ask the writer for a checksum or a signature (attribute bits).</summary>
+    public bool RequestsSecurity => Partitions.Any(p => !p.IsRaw &&
+        (p.Encrypt || PartitionAttributes.ChecksumType(p.Attributes) != 0 || PartitionAttributes.IsAuthenticated(p.Attributes)));
+
+    /// <summary>Encryption is produced by the writer (some partition asks for it).</summary>
+    public bool GeneratesEncryption => Partitions.Any(p => p.Encrypt && !p.IsRaw);
 
     public static BootImage CreateEmpty(BootArch arch) => new(arch, BootHeader.CreateDefault(arch));
 

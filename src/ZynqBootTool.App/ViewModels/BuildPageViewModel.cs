@@ -151,7 +151,7 @@ public sealed partial class BuildPageViewModel : LocalizedViewModel
             string baseDir = BifPath is not null ? Path.GetDirectoryName(Path.GetFullPath(BifPath))! : Path.GetDirectoryName(Path.GetFullPath(OutputPath))!;
             var doc = BifDocument.Parse(BifText);
             var messages = new List<string>();
-            var image = BifBuilder.Build(doc, SelectedArch.Value, f => BifBuilder.ReadRelative(baseDir, f), messages);
+            var image = BifBuilder.Build(doc, SelectedArch.Value, f => BifBuilder.ReadRelative(baseDir, f), new FolderKeyFiles(baseDir), messages);
             var result = BootImageWriter.Write(image);
             File.WriteAllBytes(OutputPath, result.Bytes);
 

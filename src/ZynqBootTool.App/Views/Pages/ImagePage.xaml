@@ -205,6 +205,28 @@
                             <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Prop_Owner}" />
                             <ComboBox DisplayMemberPath="Text" ItemsSource="{Binding Owners}" SelectedItem="{Binding EditOwner}" />
 
+                            <TextBlock Margin="0,14,0,2" FontWeight="SemiBold" Text="{loc:Tr Prop_Protection}" />
+                            <StackPanel IsEnabled="{Binding CanEditProtection}">
+                                <CheckBox Margin="0,2,0,0" Content="{Binding ChecksumLabel}" IsChecked="{Binding EditChecksum}" />
+                                <CheckBox Margin="0,4,0,0" Content="{loc:Tr Prop_Authenticate}" IsChecked="{Binding EditAuthenticate}" />
+                                <CheckBox Margin="0,4,0,0" Content="{loc:Tr Prop_Encrypt}" IsChecked="{Binding EditEncrypt}" />
+                                <StackPanel Visibility="{Binding IsZynqMP, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel Visibility="{Binding EditEncrypt, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Prop_AesKeyFile}" />
+                                        <ui:TextBox Text="{Binding EditAesKeyFile, UpdateSourceTrigger=PropertyChanged}" />
+                                        <WrapPanel Margin="0,6,0,0">
+                                            <ui:Button Style="{StaticResource ToolButton}" Command="{Binding BrowseAesKeyFileCommand}" Content="{loc:Tr Prop_Browse}" Icon="{ui:SymbolIcon FolderOpen24}" />
+                                            <ui:Button Style="{StaticResource ToolButton}" Command="{Binding NewAesKeyFileCommand}" Content="{loc:Tr Prop_NewKeyFile}" Icon="{ui:SymbolIcon Key24}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock
+                                Margin="0,4,0,0"
+                                Style="{StaticResource SecondaryText}"
+                                Text="{loc:Tr Prop_RawProtection}"
+                                Visibility="{Binding SelectedIsRaw, Converter={StaticResource BoolToVisibility}}" />
+
                             <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Prop_Attributes}" />
                             <ui:TextBox FontFamily="Consolas" Text="{Binding EditAttributes, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Margin="0,6,0,0" Style="{StaticResource SecondaryText}" Text="{Binding AttributesDescription}" />
@@ -262,6 +284,80 @@
                                     <ui:Button Style="{StaticResource ToolButton}" Command="{Binding RemovePmuCommand}" Content="{loc:Tr Header_Clear}" Icon="{ui:SymbolIcon Dismiss24}" IsEnabled="{Binding HasPmu}" />
                                 </WrapPanel>
                             </StackPanel>
+                        </StackPanel>
+                    </ui:Card>
+
+                    <!-- Keys and options for the protection made on save. -->
+                    <ui:Card Margin="0,12,0,0" DataContext="{Binding Security}" IsEnabled="{Binding DataContext.HasImage, RelativeSource={RelativeSource AncestorType=Page}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr Sec_Title}" />
+                            <TextBlock Style="{StaticResource SecondaryText}" Text="{loc:Tr Sec_Hint}" />
+
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Sec_Psk}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox Text="{Binding PrimaryKeyPath, UpdateSourceTrigger=PropertyChanged}" />
+                                <ui:Button Grid.Column="1" Margin="6,0,0,0" Command="{Binding BrowsePrimaryCommand}" Icon="{ui:SymbolIcon FolderOpen24}" ToolTip="{loc:Tr Prop_Browse}" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Sec_Ssk}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox Text="{Binding SecondaryKeyPath, UpdateSourceTrigger=PropertyChanged}" />
+                                <ui:Button Grid.Column="1" Margin="6,0,0,0" Command="{Binding BrowseSecondaryCommand}" Icon="{ui:SymbolIcon FolderOpen24}" ToolTip="{loc:Tr Prop_Browse}" />
+                            </Grid>
+
+                            <StackPanel Visibility="{Binding IsZynqMP, Converter={StaticResource BoolToVisibility}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Sec_SpkId}" />
+                                        <ui:TextBox FontFamily="Consolas" Text="{Binding SpkId, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Sec_PpkSelect}" />
+                                        <ComboBox ItemsSource="{Binding PpkSelections}" SelectedIndex="{Binding PpkSelect}" />
+                                    </StackPanel>
+                                </Grid>
+                                <CheckBox Margin="0,8,0,0" Content="{loc:Tr Sec_UserEfuse}" IsChecked="{Binding UserEfuse}" />
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Sec_KeySource}" />
+                            <ComboBox DisplayMemberPath="Text" ItemsSource="{Binding KeySources}" SelectedItem="{Binding KeySource}" />
+
+                            <StackPanel Visibility="{Binding IsZynqMP, Converter={StaticResource InverseBoolToVisibility}}">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Sec_ZynqAesKey}" />
+                                <ui:TextBox Text="{Binding ZynqAesKeyPath, UpdateSourceTrigger=PropertyChanged}" />
+                                <WrapPanel Margin="0,6,0,0">
+                                    <ui:Button Style="{StaticResource ToolButton}" Command="{Binding BrowseZynqAesKeyCommand}" Content="{loc:Tr Prop_Browse}" Icon="{ui:SymbolIcon FolderOpen24}" />
+                                    <ui:Button Style="{StaticResource ToolButton}" Command="{Binding NewZynqAesKeyCommand}" Content="{loc:Tr Prop_NewKeyFile}" Icon="{ui:SymbolIcon Key24}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <ui:Button Margin="0,12,0,0" HorizontalAlignment="Stretch" Command="{Binding ApplyCommand}" Content="{loc:Tr Sec_Apply}" Icon="{ui:SymbolIcon ShieldCheckmark24}" />
+
+                            <StackPanel Visibility="{Binding HasPpkHash, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Sec_PpkHash}" />
+                                <ui:TextBox FontFamily="Consolas" FontSize="11" IsReadOnly="True" Text="{Binding PpkHash, Mode=OneWay}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <ui:Button
+                                Margin="0,12,0,0"
+                                HorizontalAlignment="Stretch"
+                                Command="{Binding UnprotectCommand}"
+                                Content="{loc:Tr Sec_Unprotect}"
+                                Icon="{ui:SymbolIcon LockOpen24}"
+                                ToolTip="{loc:Tr Sec_UnprotectTip}"
+                                Visibility="{Binding HasSignedPartitions, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </ui:Card>
                 </StackPanel>

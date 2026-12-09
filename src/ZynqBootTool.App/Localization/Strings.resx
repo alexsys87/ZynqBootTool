@@ -116,6 +116,9 @@
   <data name="Check_VerifyFailed" xml:space="preserve"><value>{0}: {1} — {2}</value></data>
   <data name="Check_VerifyOk" xml:space="preserve"><value>Checksums and signatures of the file are valid ({0} checks).</value></data>
   <data name="Check_PpkHash" xml:space="preserve"><value>PPK hash for the eFuses ({0}): {1}</value></data>
+  <data name="Check_SigningKeysMissing" xml:space="preserve"><value>Partitions are to be authenticated, but the primary and secondary secret keys (PSK, SSK) are not given (Security below).</value></data>
+  <data name="Check_BootloaderNotSigned" xml:space="preserve"><value>Partitions are authenticated, but the FSBL is not: bootgen refuses such an image, the chain of trust starts at the FSBL.</value></data>
+  <data name="Check_AesKeysMissing" xml:space="preserve"><value>"{0}" is to be encrypted, but the AES key source or key file is missing.</value></data>
   <data name="Check_Security" xml:space="preserve"><value>The image uses encryption or authentication: after a rebuild signatures may no longer match.</value></data>
   <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>The image has errors</value></data>
   <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>The checks found {0} errors: the image may not boot.</value></data>
@@ -208,6 +211,36 @@
   <data name="Status_Added" xml:space="preserve"><value>Added.</value></data>
   <data name="Status_Replaced" xml:space="preserve"><value>{0}: data replaced with {1}.</value></data>
   <data name="Status_Extracted" xml:space="preserve"><value>Saved {0} ({1}).</value></data>
+  <data name="Prop_Protection" xml:space="preserve"><value>Protection on save</value></data>
+  <data name="Prop_ChecksumMd5" xml:space="preserve"><value>MD5 checksum</value></data>
+  <data name="Prop_ChecksumSha3" xml:space="preserve"><value>SHA3 checksum</value></data>
+  <data name="Prop_Authenticate" xml:space="preserve"><value>RSA authentication</value></data>
+  <data name="Prop_Encrypt" xml:space="preserve"><value>AES encryption</value></data>
+  <data name="Prop_AesKeyFile" xml:space="preserve"><value>AES key file of the partition (.nky)</value></data>
+  <data name="Prop_Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Prop_NewKeyFile" xml:space="preserve"><value>New…</value></data>
+  <data name="Prop_RawProtection" xml:space="preserve"><value>The partition is kept as read (signed or encrypted). To sign it again, use "Unwrap signed partitions" in Security.</value></data>
+  <data name="Sec_Title" xml:space="preserve"><value>Security</value></data>
+  <data name="Sec_Hint" xml:space="preserve"><value>Used when saving: partitions marked for a checksum, RSA authentication or AES encryption get them, the way bootgen makes them. Keys are kept only while the program runs.</value></data>
+  <data name="Sec_Psk" xml:space="preserve"><value>Primary secret key (PSK, PEM)</value></data>
+  <data name="Sec_Ssk" xml:space="preserve"><value>Secondary secret key (SSK, PEM)</value></data>
+  <data name="Sec_SpkId" xml:space="preserve"><value>SPK ID</value></data>
+  <data name="Sec_PpkSelect" xml:space="preserve"><value>PPK eFuse set</value></data>
+  <data name="Sec_UserEfuse" xml:space="preserve"><value>SPK ID in a user eFuse (spk_select=user-efuse)</value></data>
+  <data name="Sec_KeySource" xml:space="preserve"><value>AES key source</value></data>
+  <data name="Sec_KeySourceNone" xml:space="preserve"><value>none (no encryption)</value></data>
+  <data name="Sec_KeySourceBbram" xml:space="preserve"><value>BBRAM (bbram_red_key)</value></data>
+  <data name="Sec_KeySourceEfuse" xml:space="preserve"><value>eFuse (efuse_red_key)</value></data>
+  <data name="Sec_ZynqAesKey" xml:space="preserve"><value>AES key file (Key 0, StartCBC, HMAC)</value></data>
+  <data name="Sec_PpkHash" xml:space="preserve"><value>PPK hash for the eFuses</value></data>
+  <data name="Sec_Apply" xml:space="preserve"><value>Apply security settings</value></data>
+  <data name="Sec_Applied" xml:space="preserve"><value>Security settings applied. They are used when the image is saved.</value></data>
+  <data name="Sec_Unprotect" xml:space="preserve"><value>Unwrap signed partitions</value></data>
+  <data name="Sec_UnprotectTip" xml:space="preserve"><value>Signed or checksummed partitions become plain data that can be edited; on save they are signed again with the keys above (encrypted ones stay as read).</value></data>
+  <data name="Sec_Unprotected" xml:space="preserve"><value>{0} partition(s) can be edited now and will be signed again on save.</value></data>
+  <data name="Status_KeyFileCreated" xml:space="preserve"><value>{0}: new AES key file with random keys. Keep it: the device needs Key 0.</value></data>
+  <data name="Error_AesKeyFileNeeded" xml:space="preserve"><value>Choose or create the partition's AES key file.</value></data>
+  <data name="Error_NotNumber" xml:space="preserve"><value>{0}: not a number.</value></data>
   <data name="Status_Applied" xml:space="preserve"><value>Changes applied. Save the image to write them.</value></data>
   <data name="Status_OpenFirst" xml:space="preserve"><value>Open or create an image first.</value></data>
   <data name="Error_ValueTooLarge" xml:space="preserve"><value>The value is too large.</value></data>

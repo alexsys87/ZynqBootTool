@@ -116,6 +116,9 @@
   <data name="Check_VerifyFailed" xml:space="preserve"><value>{0}: {1} — {2}</value></data>
   <data name="Check_VerifyOk" xml:space="preserve"><value>Контрольные суммы и подписи файла верны (проверок: {0}).</value></data>
   <data name="Check_PpkHash" xml:space="preserve"><value>Хэш PPK для eFuse ({0}): {1}</value></data>
+  <data name="Check_SigningKeysMissing" xml:space="preserve"><value>Разделы нужно подписать, но не заданы первичный и вторичный секретные ключи (PSK, SSK) — раздел «Защита» ниже.</value></data>
+  <data name="Check_BootloaderNotSigned" xml:space="preserve"><value>Разделы подписываются, а FSBL — нет: bootgen такой образ не соберёт, цепочка доверия начинается с FSBL.</value></data>
+  <data name="Check_AesKeysMissing" xml:space="preserve"><value>«{0}» нужно зашифровать, но не задан источник ключа AES или файл ключа.</value></data>
   <data name="Check_Security" xml:space="preserve"><value>Образ использует шифрование или аутентификацию: после пересборки подписи могут перестать совпадать.</value></data>
   <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>В образе есть ошибки</value></data>
   <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>Проверка нашла ошибок: {0}. Образ может не загрузиться.</value></data>
@@ -208,6 +211,36 @@
   <data name="Status_Added" xml:space="preserve"><value>Добавлено.</value></data>
   <data name="Status_Replaced" xml:space="preserve"><value>{0}: данные заменены на {1}.</value></data>
   <data name="Status_Extracted" xml:space="preserve"><value>Сохранено: {0} ({1}).</value></data>
+  <data name="Prop_Protection" xml:space="preserve"><value>Защита при сохранении</value></data>
+  <data name="Prop_ChecksumMd5" xml:space="preserve"><value>Контрольная сумма MD5</value></data>
+  <data name="Prop_ChecksumSha3" xml:space="preserve"><value>Контрольная сумма SHA3</value></data>
+  <data name="Prop_Authenticate" xml:space="preserve"><value>Подпись RSA</value></data>
+  <data name="Prop_Encrypt" xml:space="preserve"><value>Шифрование AES</value></data>
+  <data name="Prop_AesKeyFile" xml:space="preserve"><value>Файл ключа AES раздела (.nky)</value></data>
+  <data name="Prop_Browse" xml:space="preserve"><value>Обзор…</value></data>
+  <data name="Prop_NewKeyFile" xml:space="preserve"><value>Создать…</value></data>
+  <data name="Prop_RawProtection" xml:space="preserve"><value>Раздел хранится как прочитан (подписан или зашифрован). Чтобы подписать заново, нажмите «Снять подписи для правки» в разделе «Защита».</value></data>
+  <data name="Sec_Title" xml:space="preserve"><value>Защита</value></data>
+  <data name="Sec_Hint" xml:space="preserve"><value>Используется при сохранении: разделы с отметками «контрольная сумма», «подпись RSA», «шифрование AES» получают их так же, как их делает bootgen. Ключи хранятся только пока программа открыта.</value></data>
+  <data name="Sec_Psk" xml:space="preserve"><value>Первичный секретный ключ (PSK, PEM)</value></data>
+  <data name="Sec_Ssk" xml:space="preserve"><value>Вторичный секретный ключ (SSK, PEM)</value></data>
+  <data name="Sec_SpkId" xml:space="preserve"><value>SPK ID</value></data>
+  <data name="Sec_PpkSelect" xml:space="preserve"><value>Набор eFuse PPK</value></data>
+  <data name="Sec_UserEfuse" xml:space="preserve"><value>SPK ID в пользовательском eFuse (spk_select=user-efuse)</value></data>
+  <data name="Sec_KeySource" xml:space="preserve"><value>Источник ключа AES</value></data>
+  <data name="Sec_KeySourceNone" xml:space="preserve"><value>нет (без шифрования)</value></data>
+  <data name="Sec_KeySourceBbram" xml:space="preserve"><value>BBRAM (bbram_red_key)</value></data>
+  <data name="Sec_KeySourceEfuse" xml:space="preserve"><value>eFuse (efuse_red_key)</value></data>
+  <data name="Sec_ZynqAesKey" xml:space="preserve"><value>Файл ключа AES (Key 0, StartCBC, HMAC)</value></data>
+  <data name="Sec_PpkHash" xml:space="preserve"><value>Хэш PPK для eFuse</value></data>
+  <data name="Sec_Apply" xml:space="preserve"><value>Применить настройки защиты</value></data>
+  <data name="Sec_Applied" xml:space="preserve"><value>Настройки защиты применены, они используются при сохранении образа.</value></data>
+  <data name="Sec_Unprotect" xml:space="preserve"><value>Снять подписи для правки</value></data>
+  <data name="Sec_UnprotectTip" xml:space="preserve"><value>Подписанные разделы и разделы с контрольной суммой становятся обычными данными, их можно править; при сохранении они подписываются заново ключами выше (зашифрованные остаются как есть).</value></data>
+  <data name="Sec_Unprotected" xml:space="preserve"><value>Разделов можно править: {0}; при сохранении они будут подписаны заново.</value></data>
+  <data name="Status_KeyFileCreated" xml:space="preserve"><value>{0}: новый файл ключа AES со случайными ключами. Сохраните его: Key 0 нужен устройству.</value></data>
+  <data name="Error_AesKeyFileNeeded" xml:space="preserve"><value>Выберите или создайте файл ключа AES раздела.</value></data>
+  <data name="Error_NotNumber" xml:space="preserve"><value>{0}: это не число.</value></data>
   <data name="Status_Applied" xml:space="preserve"><value>Изменения применены. Сохраните образ, чтобы записать их.</value></data>
   <data name="Status_OpenFirst" xml:space="preserve"><value>Сначала откройте или создайте образ.</value></data>
   <data name="Error_ValueTooLarge" xml:space="preserve"><value>Слишком большое значение.</value></data>

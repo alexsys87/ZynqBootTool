@@ -82,6 +82,7 @@ public static class Cli
         new BootargsCommand(),
         new CompareCommand(),
         new VerifyCommand(),
+        new SignCommand(),
     };
 
     public static string Version =>

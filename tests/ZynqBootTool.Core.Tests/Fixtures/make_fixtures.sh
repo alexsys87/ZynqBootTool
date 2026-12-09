@@ -92,12 +92,16 @@ mkimage -q -A arm64 -O linux -T kernel -C none -a 0x200000 -e 0x200000 -n "Test 
 # bootgen -process_bitstream bin: bitstreams as the FPGA manager loads them
 (cd zynq && printf 'all:\n{\n system.bit\n}\n' > $W/z.bif && cp system.bit $W/ && (cd $W && $BOOTGEN -arch zynq -image z.bif -process_bitstream bin -w on >/dev/null) && cp $W/system.bit.bin .)
 (cd zynqmp && printf 'all:\n{\n [destination_device=pl] zu.bit\n}\n' > $W/zm.bif && cp zu.bit $W/ && (cd $W && $BOOTGEN -arch zynqmp -image zm.bif -process_bitstream bin -w on >/dev/null) && cp $W/zu.bit.bin .)
-# Checksums and RSA authentication (keys made for the run and not kept); the PPK hashes as bootgen prints them for the eFuses.
-(cd secure && mkdir -p keys && for k in psk2048 ssk2048; do openssl genrsa -out keys/$k.pem 2048 2>/dev/null; done \
-  && for k in psk4096 ssk4096; do openssl genrsa -out keys/$k.pem 4096 2>/dev/null; done \
+# Checksums and RSA authentication; the PPK hashes as bootgen prints them for the eFuses.
+# secure/keys holds TEST keys only (made once with openssl genrsa, kept so that signed images are reproducible).
+(cd secure && mkdir -p keys && for k in psk2048 ssk2048; do [ -f keys/$k.pem ] || openssl genrsa -out keys/$k.pem 2048 2>/dev/null; done \
+  && for k in psk4096 ssk4096; do [ -f keys/$k.pem ] || openssl genrsa -out keys/$k.pem 4096 2>/dev/null; done \
   && $BOOTGEN -arch zynq -image zynq_md5.bif -o zynq_md5.bin -w on >/dev/null \
   && $BOOTGEN -arch zynq -image zynq_auth.bif -o zynq_auth.bin -w on -efuseppkbits zynq_ppk.txt >/dev/null \
   && $BOOTGEN -arch zynqmp -image zynqmp_sha3.bif -o zynqmp_sha3.bin -w on >/dev/null \
-  && $BOOTGEN -arch zynqmp -image zynqmp_auth.bif -o zynqmp_auth.bin -w on -efuseppkbits zynqmp_ppk.txt >/dev/null; rm -rf keys)
+  && $BOOTGEN -arch zynqmp -image zynqmp_auth.bif -o zynqmp_auth.bin -w on -efuseppkbits zynqmp_ppk.txt >/dev/null \
+  && $BOOTGEN -arch zynq -image zynq_enc.bif -o zynq_enc.bin -w on -p xc7z020 >/dev/null \
+  && $BOOTGEN -arch zynqmp -image zynqmp_enc.bif -o zynqmp_enc.bin -w on -p xczu9eg >/dev/null)
+# (secure/aes holds TEST AES key files; bootgen creates missing ones with random keys.)
 rm -rf $W
 echo done

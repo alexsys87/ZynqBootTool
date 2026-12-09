@@ -44,6 +44,7 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
     {
         _session = session;
         _dialogs = dialogs;
+        Security = new SecurityViewModel(session, dialogs, (text, ok) => ShowStatus(text, ok ? InfoBarSeverity.Success : InfoBarSeverity.Error));
         _session.ImageChanged += (_, _) => Refresh();
         _session.PropertyChanged += (_, e) =>
         {
@@ -111,6 +112,9 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
     public bool HasImage => Image is not null;
 
     public bool IsZynqMP => Image?.Arch == BootArch.ZynqMP;
+
+    /// <summary>Keys and options for checksums, signatures and encryption made on save.</summary>
+    public SecurityViewModel Security { get; }
 
     public string Title => Image is null
         ? Loc.Get("Image_NoImage")
@@ -210,6 +214,33 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
     [ObservableProperty]
     private string _attributesDescription = "";
 
+    /// <summary>Checksum on save: MD5 (Zynq) or SHA3 (ZynqMP); attribute bits 12..14.</summary>
+    [ObservableProperty]
+    private bool _editChecksum;
+
+    /// <summary>RSA authentication on save (attribute bit 15).</summary>
+    [ObservableProperty]
+    private bool _editAuthenticate;
+
+    /// <summary>AES encryption on save.</summary>
+    [ObservableProperty]
+    private bool _editEncrypt;
+
+    /// <summary>ZynqMP: the partition's AES key file (.nky).</summary>
+    [ObservableProperty]
+    private string _editAesKeyFile = "";
+
+    /// <summary>The selected partition is kept as read (signed or encrypted): its protection can't be changed.</summary>
+    public bool SelectedIsRaw => SelectedRow?.Partition.IsRaw ?? false;
+
+    public bool CanEditProtection => HasSelection && !SelectedIsRaw;
+
+    public string ChecksumLabel => Loc.Get(IsZynqMP ? "Prop_ChecksumSha3" : "Prop_ChecksumMd5");
+
+    partial void OnEditChecksumChanged(bool value) => SyncAttributes();
+
+    partial void OnEditAuthenticateChanged(bool value) => SyncAttributes();
+
     partial void OnSelectedRowChanged(PartitionRowViewModel? value) => LoadEditor();
 
     partial void OnEditDeviceChanged(LocalizedOption<DestinationDevice>? value) => SyncAttributes();
@@ -251,6 +282,10 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             EditAttributes = p is null ? "" : "0x" + p.Attributes.ToString("X8", CultureInfo.InvariantCulture);
             LoadAttributeFields(p?.Attributes ?? 0);
             AttributesDescription = p is null ? "" : Describe(p.Attributes);
+            EditEncrypt = p?.Encrypt ?? false;
+            EditAesKeyFile = p?.AesKeys is null ? "" : _aesKeyPaths.GetValueOrDefault(p.AesKeys, "");
+            OnPropertyChanged(nameof(SelectedIsRaw));
+            OnPropertyChanged(nameof(CanEditProtection));
             var info = p is null || Image is null ? null : PayloadInspector.Inspect(Image.Arch, p);
             ContentTitle = info?.Title ?? "";
             ContentDetails = info is null ? "" : (info.Details.TrimEnd() + (info.Problems.Count > 0 ? "\n\n" + string.Join("\n", info.Problems) : ""));
@@ -278,6 +313,8 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             EditTrustZone = PA.Get(a, PA.TrustZoneShift, 1) != 0;
             EditEarlyHandoff = PA.Get(a, PA.EarlyHandoffShift, 1) != 0;
             EditOwner = Owners.FirstOrDefault(o => (uint)o.Value == PA.Get(a, PA.OwnerShift, 3));
+            EditChecksum = PA.ChecksumType(a) != 0;
+            EditAuthenticate = PA.IsAuthenticated(a);
         }
         finally
         {
@@ -316,6 +353,12 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             a = PA.Set(a, PA.ExecState32Shift, 1, EditAArch32 ? 1u : 0u);
             a = PA.Set(a, PA.TrustZoneShift, 1, EditTrustZone ? 1u : 0u);
             a = PA.Set(a, PA.EarlyHandoffShift, 1, EditEarlyHandoff ? 1u : 0u);
+        }
+
+        if (SelectedRow?.Partition is { IsRaw: false })
+        {
+            a = PA.Set(a, PA.ChecksumShift, 7, EditChecksum ? (arch == BootArch.Zynq ? 1u : 3u) : 0u);
+            a = PA.Set(a, PA.RsaShift, 1, EditAuthenticate ? 1u : 0u);
         }
 
         _loading = true;
@@ -368,14 +411,83 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             }
 
             group[0].Offset = offset;
+            if (!p.IsRaw)
+            {
+                AesKeyFile? keys = null;
+                if (EditEncrypt && Image.Arch == BootArch.ZynqMP)
+                {
+                    keys = string.IsNullOrWhiteSpace(EditAesKeyFile) && p.AesKeys is { } current ? current : LoadAesKeyFile(EditAesKeyFile);
+                }
+
+                foreach (var g in group)
+                {
+                    g.Encrypt = EditEncrypt;
+                    g.AesKeys = keys;
+                }
+            }
+
             _session.MarkChanged();
             Select(p);
             ShowStatus(Loc.Get("Status_Applied"), InfoBarSeverity.Success);
         }
-        catch (Exception ex) when (ex is BootImageException or FormatException)
+        catch (Exception ex) when (ex is BootImageException or FormatException or IOException or UnauthorizedAccessException)
         {
             ShowError(ex);
         }
+    }
+
+    // ---- AES key files (ZynqMP: one per partition) ----
+
+    /// <summary>Where each loaded key file came from (shown in the editor).</summary>
+    private readonly Dictionary<AesKeyFile, string> _aesKeyPaths = new(ReferenceEqualityComparer.Instance);
+
+    private const string KeyFileFilter = "AES key file (*.nky)|*.nky|All files (*.*)|*.*";
+
+    private AesKeyFile LoadAesKeyFile(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            throw new BootImageException(Loc.Get("Error_AesKeyFileNeeded"));
+        }
+
+        var existing = _aesKeyPaths.FirstOrDefault(kv => string.Equals(kv.Value, path, StringComparison.OrdinalIgnoreCase)).Key;
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        var keys = AesKeyFile.Parse(File.ReadAllText(path), Path.GetFileName(path));
+        _aesKeyPaths[keys] = path;
+        return keys;
+    }
+
+    [RelayCommand]
+    private void BrowseAesKeyFile()
+    {
+        if (_dialogs.OpenFile(KeyFileFilter) is { } path)
+        {
+            EditAesKeyFile = path;
+        }
+    }
+
+    /// <summary>Creates a key file with new random keys; Key 0 and IV 0 are those of the image's other key files.</summary>
+    [RelayCommand]
+    private void NewAesKeyFile()
+    {
+        if (Image is null || _dialogs.SaveFile(KeyFileFilter, (SelectedRow?.Partition.ImageName is { } n ? Path.GetFileNameWithoutExtension(n) : "key") + ".nky") is not { } target)
+        {
+            return;
+        }
+
+        Run(() =>
+        {
+            var shared = Image.Partitions.Select(p => p.AesKeys).FirstOrDefault(k => k is not null);
+            var keys = Image.Arch == BootArch.Zynq ? AesKeyFile.NewZynq() : AesKeyFile.NewZynqMP(shared?.Keys[0], shared?.Ivs[0], 1);
+            File.WriteAllText(target.Path, keys.ToText());
+            _aesKeyPaths[keys] = target.Path;
+            EditAesKeyFile = target.Path;
+            ShowStatus(Loc.Format("Status_KeyFileCreated", Path.GetFileName(target.Path)), InfoBarSeverity.Success);
+        });
     }
 
     // ---- Header ----

@@ -18,7 +18,8 @@ public static class SmokeTest
 
     public static string LogPath => Path.Combine(SettingsService.DataFolder, "smoke.log");
 
-    public static async Task<int> RunAsync(MainWindow window, AppearanceService appearance, ImageSession session, DeviceTreePageViewModel deviceTree, ComparePageViewModel compare, string? imageFile)
+    public static async Task<int> RunAsync(MainWindow window, AppearanceService appearance, ImageSession session, DeviceTreePageViewModel deviceTree, ComparePageViewModel compare,
+        ImagePageViewModel imagePage, string? imageFile)
     {
         var log = new List<string>();
         void Step(string text) => log.Add($"{DateTime.Now:HH:mm:ss.fff} {text}");
@@ -86,6 +87,33 @@ public static class SmokeTest
                     }
 
                     Step($"compare: {changed.Count} changed row(s), diff of {compare.SelectedRow?.Name}");
+                    session.Open(imageFile);
+                }
+
+                // Security: open a signed reference image, unwrap it, sign it again with the test keys, save, verify.
+                string secure = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(imageFile)!)!, "secure");
+                if (File.Exists(Path.Combine(secure, "zynqmp_auth.bin")))
+                {
+                    session.Open(Path.Combine(secure, "zynqmp_auth.bin"));
+                    window.ShowPage(typeof(ImagePage));
+                    await Task.Delay(400);
+                    var sec = imagePage.Security;
+                    sec.PrimaryKeyPath = Path.Combine(secure, "keys", "psk4096.pem");
+                    sec.SecondaryKeyPath = Path.Combine(secure, "keys", "ssk4096.pem");
+                    sec.SpkId = "0x1";
+                    sec.ApplyCommand.Execute(null);
+                    sec.UnprotectCommand.Execute(null);
+                    string signed = Path.Combine(Path.GetTempPath(), "zynqboottool-smoke-signed.bin");
+                    session.Save(signed);
+                    var bytes = File.ReadAllBytes(signed);
+                    var report = ZynqBootTool.Core.Secure.BootImageVerifier.Verify(bytes, ZynqBootTool.Core.Boot.BootImageReader.Read(bytes));
+                    if (!report.HasSecurity || !report.AllValid || !bytes.AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(secure, "zynqmp_auth.bin"))))
+                    {
+                        throw new InvalidOperationException("signing again with the test keys did not give the reference image");
+                    }
+
+                    File.Delete(signed);
+                    Step($"security: signed again, {report.Items.Count} checks valid, PPK hash {sec.PpkHash[..16]}…");
                     session.Open(imageFile);
                 }
                 window.ShowPage(typeof(StructurePage));

@@ -11,7 +11,7 @@
     <Product>ZynqBootTool</Product>
     <Copyright>Copyright © alexsys87</Copyright>
     <!-- Single source of the version for local and CI builds; release.yml overrides it from the tag. -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
 </Project>

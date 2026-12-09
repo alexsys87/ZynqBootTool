@@ -57,6 +57,9 @@ public static class BootImageValidator
         ["BitstreamFamily"] = "\"{0}\" is a bitstream for {1}, which is not a {2} device.",
         ["BitstreamDevice"] = "\"{0}\" configures {1}.",
         ["Payload"] = "\"{0}\": {1}",
+        ["SigningKeysMissing"] = "Partitions are to be authenticated, but the primary and secondary secret keys (PSK, SSK) are not given.",
+        ["BootloaderNotSigned"] = "Partitions are authenticated, but the FSBL is not: bootgen refuses such an image, the chain of trust starts at the FSBL.",
+        ["AesKeysMissing"] = "\"{0}\" is to be encrypted, but the AES key source or key file is missing.",
         ["TooManyImages"] = "{0} images, more than bootgen makes room for ({1}): the header tables grow, which the BootROM accepts.",
         ["Security"] = "The image uses encryption or authentication: after a rebuild signatures may no longer match.",
     };
@@ -159,6 +162,29 @@ public static class BootImageValidator
         if (image.UsesSecurity)
         {
             Add(CheckSeverity.Warning, "Security", null);
+        }
+
+        var generated = image.Partitions.Where(p => !p.IsRaw).ToList();
+        if (generated.Any(p => PA.IsAuthenticated(p.Attributes)))
+        {
+            if (image.Security?.PrimaryKey is null || image.Security.SecondaryKey is null)
+            {
+                Add(CheckSeverity.Error, "SigningKeysMissing", null);
+            }
+
+            if (image.Bootloader is { IsRaw: false } boot && !PA.IsAuthenticated(boot.Attributes))
+            {
+                Add(CheckSeverity.Error, "BootloaderNotSigned", image.Partitions.IndexOf(boot));
+            }
+        }
+
+        foreach (var p in generated.Where(p => p.Encrypt))
+        {
+            bool keys = image.Security is { KeySource: not Secure.AesKeySource.None } sec && (arch == BootArch.Zynq ? sec.AesKeys is not null : p.AesKeys is not null);
+            if (!keys)
+            {
+                Add(CheckSeverity.Error, "AesKeysMissing", image.Partitions.IndexOf(p), p.ImageName);
+            }
         }
 
         return issues;

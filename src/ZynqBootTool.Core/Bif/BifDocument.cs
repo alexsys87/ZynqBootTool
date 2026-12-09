@@ -99,7 +99,43 @@ public sealed class BifDocument
                 t = lexer.Next();
             }
 
-            if (t.Kind == TokenKind.Name)
+            if (entry.Has("auth_params"))
+            {
+                // [auth_params] ppk_select=0; spk_id=0x00000001: "name=value" pairs separated by ';'.
+                var pairs = new List<string>();
+                while (t.Kind == TokenKind.Name)
+                {
+                    if (t.Text == ";")
+                    {
+                        t = lexer.Next();
+                        continue;
+                    }
+
+                    if (lexer.Peek().Kind != TokenKind.Equals)
+                    {
+                        break; // the next entry (a file without attributes)
+                    }
+
+                    string name = t.Text.TrimEnd(';');
+                    t = lexer.Next();
+                    if (t.Kind != TokenKind.Equals)
+                    {
+                        throw Error(t, $"expected '=' after '{name}' in auth_params");
+                    }
+
+                    t = lexer.Next();
+                    if (t.Kind != TokenKind.Name)
+                    {
+                        throw Error(t, $"expected a value for '{name}' in auth_params");
+                    }
+
+                    pairs.Add(name + "=" + t.Text.TrimEnd(';'));
+                    t = lexer.Next();
+                }
+
+                entry.File = string.Join("; ", pairs);
+            }
+            else if (t.Kind == TokenKind.Name)
             {
                 entry.File = t.Text;
                 t = lexer.Next();
@@ -131,7 +167,11 @@ public sealed class BifDocument
                 sb.Append("] ");
             }
 
-            if (e.File is not null)
+            if (e.File is not null && e.Has("auth_params"))
+            {
+                sb.Append(e.File);
+            }
+            else if (e.File is not null)
             {
                 sb.Append(e.File.Any(c => char.IsWhiteSpace(c) || ":{}[],=".Contains(c)) ? $"\"{e.File}\"" : e.File);
             }
@@ -173,6 +213,16 @@ public sealed class BifDocument
         private int _line = 1;
 
         public Lexer(string s) => _s = s;
+
+        /// <summary>The token after the next one, without consuming anything.</summary>
+        public Token Peek()
+        {
+            int p = _p, line = _line;
+            var t = Next();
+            _p = p;
+            _line = line;
+            return t;
+        }
 
         public Token Next()
         {

@@ -25,14 +25,21 @@ internal static class BootgenMode
           -process_bitstream bin
                      write every bitstream of the BIF as <bitstream file>.bin, the way the image stores it
                      (for the Linux FPGA manager)
+          -encrypt bbram|efuse
+                     Zynq-7000: AES key source (or [keysrc_encryption] in the BIF)
+          -efuseppkbits FILE
+                     write the PPK hash for the eFuses
           -p, -log   accepted and ignored
-        Encryption, authentication and the other secure-boot options are not supported.
+        In the BIF: checksum=md5|sha3, authentication=rsa with [pskfile]/[sskfile] (PEM) and
+        [auth_params], encryption=aes with [keysrc_encryption] and [aeskeyfile] (Zynq) or
+        aeskeyfile= per partition (ZynqMP); missing key files are created. PUF, grey/black keys,
+        operational keys, key rolling blocks and presigned signatures are not supported.
 
         """;
 
     private static readonly string[] Unsupported =
     {
-        "-encrypt", "-generate_hashes", "-generate_keys", "-efuseppkbits", "-split", "-fill", "-dual_qspi_mode",
+        "-generate_hashes", "-generate_keys", "-split", "-fill", "-dual_qspi_mode",
         "-dual_ospi_mode", "-spksignature", "-nonbooting", "-zynqmpes1", "-padimageheader", "-dump", "-dump_dir",
         "-verify", "-verify_kdf", "-bif_help", "-packagename", "-overlay_cdo", "-authenticatedjtag", "-puf4kmode",
         "-image_store", "-pmufw_load_skip", "-read_mode", "-noauthblocks",
@@ -43,6 +50,7 @@ internal static class BootgenMode
         BootArch? arch = null;
         string? bif = null, output = null, read = null, processBitstream = null;
         bool overwrite = false;
+        string? encrypt = null, ppkHashFile = null;
         for (int i = 0; i < args.Length; i++)
         {
             string a = args[i].ToLowerInvariant();
@@ -91,6 +99,12 @@ internal static class BootgenMode
                         throw new UsageException("-process_bitstream: only 'bin' is supported");
                     }
 
+                    break;
+                case "-encrypt":
+                    encrypt = Next("bbram or efuse");
+                    break;
+                case "-efuseppkbits":
+                    ppkHashFile = Next("a file name");
                     break;
                 case "-p":
                 case "-log":
@@ -141,8 +155,23 @@ internal static class BootgenMode
 
         var log = new List<string>();
         var image = BifBuilder.BuildFromFile(bif, a2, log);
+        if (encrypt is not null)
+        {
+            (image.Security ??= new ZynqBootTool.Core.Secure.SecuritySettings()).KeySource = ZynqBootTool.Core.Secure.AesKeyFile.ParseKeySource(encrypt);
+        }
+
         var written = BootImageWriter.Write(image);
         File.WriteAllBytes(output, written.Bytes);
+        foreach (var line in log.Where(l => l.Contains("key file", StringComparison.Ordinal)))
+        {
+            ctx.Out.WriteLine("[INFO]   : " + line);
+        }
+
+        if (ppkHashFile is not null)
+        {
+            var report = ZynqBootTool.Core.Secure.BootImageVerifier.Verify(written.Bytes, BootImageReader.Read(written.Bytes, image.Arch));
+            File.WriteAllText(ppkHashFile, (report.PpkHash ?? throw new CliException("-efuseppkbits: the image is not authenticated")) + "\r\n");
+        }
         foreach (var w in written.Warnings)
         {
             ctx.Err.WriteLine("warning: " + w);

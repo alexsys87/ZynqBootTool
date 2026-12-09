@@ -61,4 +61,13 @@ step "verify checksums and signatures"
 "$CLI" verify "$DATA/secure/zynqmp_sha3.bin" --require
 if "$CLI" verify zynq.bin --require > /dev/null; then echo "verify --require should fail without signatures"; exit 1; fi
 
+step "secure images: build like bootgen, sign again"
+for n in zynq_md5:zynq zynq_auth:zynq zynq_enc:zynq zynqmp_sha3:zynqmp zynqmp_auth:zynqmp zynqmp_enc:zynqmp; do
+  f=${n%%:*}; a=${n##*:}
+  "$CLI" -arch "$a" -image "$DATA/secure/$f.bif" -o "sec_$f.bin" -w on > /dev/null
+  cmp "sec_$f.bin" "$DATA/secure/$f.bin"
+done
+"$CLI" sign "$DATA/secure/zynqmp_auth.bin" --psk "$DATA/secure/keys/psk4096.pem" --ssk "$DATA/secure/keys/ssk4096.pem" --spk-id 1 -p 0,1,2,4 -o resigned.bin > /dev/null
+cmp resigned.bin "$DATA/secure/zynqmp_auth.bin"
+
 echo "cli smoke test passed"

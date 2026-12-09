@@ -143,7 +143,8 @@ public sealed class CliTests
         Assert.Equal(2, Run("list").Exit);
         Assert.Equal(2, Run("bootargs", Fixture("zynq", "expected.bin"), "--set", "x").Exit); // no -o / --in-place
         Assert.Equal(2, Run("-arch", "versal", "-image", "x.bif", "-o", "y").Exit);
-        Assert.Equal(1, Run("-encrypt", "efuse").Exit);
+        Assert.Equal(1, Run("-split", "bin").Exit);
+        Assert.Equal(2, Run("-encrypt", "efuse").Exit); // no -image
         Assert.Equal(0, Run("--version").Exit);
         Assert.Equal(0, Run("dtb", "--help").Exit);
     }
@@ -190,5 +191,33 @@ public sealed class CliTests
         var bad = Run("verify", tmp.File("bad.bin"));
         Assert.Equal(1, bad.Exit);
         Assert.Contains("FAIL", bad.Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sign_ResignsAndRemoves()
+    {
+        using var tmp = new TempDir();
+        string signed = Fixture("secure", "zynqmp_auth.bin");
+        string psk = Fixture("secure", "keys", "psk4096.pem");
+        string ssk = Fixture("secure", "keys", "ssk4096.pem");
+        var r = Run("sign", signed, "--psk", psk, "--ssk", ssk, "--spk-id", "1", "-p", "0,1,bl31.elf,4", "-o", tmp.File("again.bin"));
+        Assert.Equal(0, r.Exit);
+        Assert.Equal(File.ReadAllBytes(signed), File.ReadAllBytes(tmp.File("again.bin")));
+
+        Assert.Equal(0, Run("sign", signed, "--remove", "-o", tmp.File("plain.bin")).Exit);
+        Assert.Contains("no checksums or signatures", Run("verify", tmp.File("plain.bin")).Out, StringComparison.Ordinal);
+        Assert.Equal(2, Run("sign", signed, "-o", tmp.File("x.bin")).Exit);
+    }
+
+    [Fact]
+    public void BootgenMode_SecureBifAndEfuseHash()
+    {
+        using var tmp = new TempDir();
+        string output = tmp.File("auth.bin");
+        string ppk = tmp.File("ppk.txt");
+        var r = Run("-arch", "zynq", "-image", Fixture("secure", "zynq_auth.bif"), "-o", output, "-efuseppkbits", ppk);
+        Assert.Equal(0, r.Exit);
+        Assert.Equal(File.ReadAllBytes(Fixture("secure", "zynq_auth.bin")), File.ReadAllBytes(output));
+        Assert.Equal(File.ReadAllText(Fixture("secure", "zynq_ppk.txt")).Trim(), File.ReadAllText(ppk).Trim());
     }
 }

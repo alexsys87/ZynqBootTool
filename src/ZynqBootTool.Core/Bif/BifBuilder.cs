@@ -9,17 +9,18 @@ public static class BifBuilder
 {
     private static readonly string[] Unsupported =
     {
-        "encryption", "authentication", "checksum", "aeskeyfile", "ppkfile", "pskfile", "spkfile", "sskfile",
-        "spksignature", "headersignature", "bootimage", "keysrc_encryption", "auth_params", "bh_keyfile",
+        "ppkfile", "spkfile",
+        "spksignature", "headersignature", "bootimage", "bh_keyfile",
         "bh_key_iv", "puf_file", "familykey", "split", "xip_mode", "alignment", "reserve", "partition_num",
-        "bh_keyfile", "blocks", "pid", "spk_select", "keysrc", "bhsignature", "udf_data", "udf_bh",
+        "bh_keyfile", "blocks", "pid", "keysrc", "bhsignature", "udf_data", "udf_bh",
     };
 
     private static readonly string[] Known =
     {
         "bootloader", "pmufw_image", "init", "fsbl_config", "boot_device", "load", "startup", "offset",
         "destination_device", "destination_cpu", "exception_level", "trustzone", "partition_owner",
-        "early_handoff", "big_endian", "hivec",
+        "early_handoff", "big_endian", "hivec", "checksum", "authentication", "pskfile", "sskfile", "auth_params",
+        "spk_select", "spk_id", "ppk_select", "encryption", "aeskeyfile", "keysrc_encryption",
     };
 
     private static readonly Dictionary<string, uint> BootDevices = new(StringComparer.OrdinalIgnoreCase)
@@ -40,7 +41,14 @@ public static class BifBuilder
     public static string CpuName(DestinationCpu cpu) => CpuNames.First(kv => kv.Value == cpu).Key;
 
     /// <summary>Builds from BIF text. <paramref name="readFile"/> resolves a file name from the BIF (relative paths are the caller's business).</summary>
-    public static BootImage Build(BifDocument doc, BootArch arch, Func<string, byte[]> readFile, List<string>? log = null)
+    public static BootImage Build(BifDocument doc, BootArch arch, Func<string, byte[]> readFile, List<string>? log = null) =>
+        Build(doc, arch, readFile, null, log);
+
+    /// <summary>
+    /// Builds from BIF text. <paramref name="keyFiles"/> reads AES key files and creates missing ones
+    /// (as bootgen does; null: a missing key file is an error).
+    /// </summary>
+    public static BootImage Build(BifDocument doc, BootArch arch, Func<string, byte[]> readFile, IAesKeyFiles? keyFiles, List<string>? log = null)
     {
         log ??= new List<string>();
         var image = BootImage.CreateEmpty(arch);
@@ -61,6 +69,52 @@ public static class BifBuilder
                 {
                     throw new BootImageException($"BIF line {a.Line}: unknown attribute '{a.Name}'");
                 }
+            }
+
+            if (e.Has("pskfile") || e.Has("sskfile"))
+            {
+                var security = image.Security ??= new Secure.SecuritySettings();
+                string keyFile = Need(e);
+                var key = Secure.RsaSigningKey.FromPem(System.Text.Encoding.UTF8.GetString(readFile(keyFile)), Path.GetFileName(keyFile));
+                if (e.Has("pskfile"))
+                {
+                    security.PrimaryKey = key;
+                }
+                else
+                {
+                    security.SecondaryKey = key;
+                }
+
+                continue;
+            }
+
+            if (e.Has("keysrc_encryption"))
+            {
+                (image.Security ??= new Secure.SecuritySettings()).KeySource = Secure.AesKeyFile.ParseKeySource(e.Get("keysrc_encryption")!.Value ?? Need(e));
+                continue;
+            }
+
+            if (e.Has("aeskeyfile") && e.Get("aeskeyfile")!.Value is null && !e.Has("encryption"))
+            {
+                if (arch == BootArch.ZynqMP)
+                {
+                    throw new BootImageException($"BIF line {e.Line}: on ZynqMP each encrypted partition names its own key file: [encryption=aes, aeskeyfile=file.nky]");
+                }
+
+                (image.Security ??= new Secure.SecuritySettings()).AesKeys = LoadKeys(Need(e), arch, readFile, keyFiles, null, log);
+                continue;
+            }
+
+            if (e.Has("auth_params"))
+            {
+                var security = image.Security ??= new Secure.SecuritySettings();
+                foreach (var pair in (e.File ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    var kv = pair.Split('=', 2, StringSplitOptions.TrimEntries);
+                    ApplyAuthParam(security, kv[0], kv.Length > 1 ? kv[1] : "", e.Line);
+                }
+
+                continue;
             }
 
             if (e.Has("init"))
@@ -104,11 +158,45 @@ public static class BifBuilder
                 continue;
             }
 
+            foreach (var key in new[] { "spk_select", "spk_id", "ppk_select" })
+            {
+                if (e.Get(key)?.Value is { } v)
+                {
+                    ApplyAuthParam(image.Security ??= new Secure.SecuritySettings(), key, v, e.Line);
+                }
+            }
+
             var parts = MakePartitions(e, arch, name, content, out bool is64);
             if (e.Has("bootloader"))
             {
                 bootIs64 = is64;
                 bootCpu = arch == BootArch.ZynqMP ? (DestinationCpu)PA.Get(parts[0].Attributes, PA.DestCpuShift, 0xF) : DestinationCpu.None;
+            }
+
+            if (e.Get("encryption")?.Value is { } enc && !enc.Equals("none", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!enc.Equals("aes", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new BootImageException($"BIF line {e.Line}: encryption={enc}: only aes is supported");
+                }
+
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    parts[i].Encrypt = true;
+                    if (arch == BootArch.ZynqMP)
+                    {
+                        string keyName = e.Get("aeskeyfile")?.Value
+                            ?? throw new BootImageException($"BIF line {e.Line}: name the partition's AES key file: aeskeyfile=file.nky");
+                        if (i > 0)
+                        {
+                            // Further ELF sections get their own files, as in bootgen: key.nky → key.1.nky
+                            keyName = Path.ChangeExtension(keyName, null) + "." + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + Path.GetExtension(keyName);
+                        }
+
+                        var shared = image.Partitions.Concat(parts.Take(i)).FirstOrDefault(x => x.AesKeys is not null)?.AesKeys;
+                        parts[i].AesKeys = LoadKeys(keyName, arch, readFile, keyFiles, shared, log);
+                    }
+                }
             }
 
             foreach (var p in parts)
@@ -147,12 +235,58 @@ public static class BifBuilder
         return image;
     }
 
+    /// <summary>Reads an AES key file, or creates it (random keys; Key 0 and IV 0 shared with <paramref name="shared"/>).</summary>
+    private static Secure.AesKeyFile LoadKeys(string name, BootArch arch, Func<string, byte[]> readFile, IAesKeyFiles? keyFiles, Secure.AesKeyFile? shared, List<string> log)
+    {
+        if (keyFiles is null || keyFiles.Exists(name))
+        {
+            var keys = Secure.AesKeyFile.Parse(System.Text.Encoding.UTF8.GetString(readFile(name)), Path.GetFileName(name));
+            if (shared is not null && (!keys.Keys[0].AsSpan().SequenceEqual(shared.Keys[0]) || (keys.Ivs.Count > 0 && !keys.Ivs[0].AsSpan().SequenceEqual(shared.Ivs[0]))))
+            {
+                throw new BootImageException($"{name}: Key 0 and IV 0 must be the same in all key files of the image");
+            }
+
+            return keys;
+        }
+
+        var created = arch == BootArch.Zynq
+            ? Secure.AesKeyFile.NewZynq()
+            : Secure.AesKeyFile.NewZynqMP(shared?.Keys[0], shared?.Ivs[0], 1);
+        keyFiles.Write(name, System.Text.Encoding.ASCII.GetBytes(created.ToText()));
+        log.Add($"{name}: new AES key file written (keep it: the device needs Key 0)");
+        return created;
+    }
+
+    private static void ApplyAuthParam(Secure.SecuritySettings security, string name, string value, int line)
+    {
+        switch (name.ToLowerInvariant())
+        {
+            case "ppk_select":
+                security.PpkSelect = (uint)BifDocument.ParseNumber(value, line) is var ppk && ppk <= 1
+                    ? ppk : throw new BootImageException($"BIF line {line}: ppk_select is 0 or 1");
+                break;
+            case "spk_id":
+                security.SpkId = (uint)BifDocument.ParseNumber(value, line);
+                break;
+            case "spk_select":
+                security.SpkSelect = value.ToLowerInvariant() switch
+                {
+                    "spk-efuse" => Secure.SpkSelect.SpkEfuse,
+                    "user-efuse" => Secure.SpkSelect.UserEfuse,
+                    _ => throw new BootImageException($"BIF line {line}: spk_select is spk-efuse or user-efuse"),
+                };
+                break;
+            default:
+                throw new BootImageException($"BIF line {line}: unknown auth_params entry '{name}'");
+        }
+    }
+
     /// <summary>Builds from a BIF file on disk; paths are relative to the BIF's folder.</summary>
     public static BootImage BuildFromFile(string bifPath, BootArch arch, List<string>? log = null)
     {
         string dir = Path.GetDirectoryName(Path.GetFullPath(bifPath)) ?? ".";
         var doc = BifDocument.Parse(File.ReadAllText(bifPath));
-        return Build(doc, arch, f => ReadRelative(dir, f), log);
+        return Build(doc, arch, f => ReadRelative(dir, f), new FolderKeyFiles(dir), log);
     }
 
     public static byte[] ReadRelative(string dir, string file)
@@ -257,7 +391,7 @@ public static class BifBuilder
         uint a = 0;
         a = PA.SetDestinationDevice(BootArch.Zynq, a, device ?? DestinationDevice.PS);
         a = PA.Set(a, PA.OwnerShift, 3, (uint)Owner(e));
-        return a;
+        return Protection(e, BootArch.Zynq, a);
     }
 
     private static uint ZynqMPAttributes(BifEntry e, DestinationDevice? device, bool elf32)
@@ -320,6 +454,35 @@ public static class BifBuilder
             a = PA.Set(a, PA.HiVecShift, 1, 1);
         }
 
+        return Protection(e, BootArch.ZynqMP, a);
+    }
+
+    /// <summary>checksum= and authentication= as attribute bits; the writer creates them.</summary>
+    private static uint Protection(BifEntry e, BootArch arch, uint a)
+    {
+        if (e.Get("checksum")?.Value is { } sum)
+        {
+            uint type = sum.ToLowerInvariant() switch
+            {
+                "none" => 0,
+                "md5" when arch == BootArch.Zynq => 1,
+                "sha3" when arch == BootArch.ZynqMP => 3,
+                _ => throw new BootImageException($"BIF line {e.Line}: checksum={sum} is not supported here ({(arch == BootArch.Zynq ? "md5" : "sha3")})"),
+            };
+            a = PA.Set(a, PA.ChecksumShift, 7, type);
+        }
+
+        if (e.Get("authentication")?.Value is { } auth)
+        {
+            bool rsa = auth.ToLowerInvariant() switch
+            {
+                "none" => false,
+                "rsa" => true,
+                _ => throw new BootImageException($"BIF line {e.Line}: authentication={auth}: only rsa is supported"),
+            };
+            a = PA.Set(a, PA.RsaShift, 1, rsa ? 1u : 0u);
+        }
+
         return a;
     }
 
@@ -332,4 +495,22 @@ public static class BifBuilder
 
     private static string Need(BifEntry e) =>
         e.File ?? throw new BootImageException($"BIF line {e.Line}: a file name is expected");
+}
+
+/// <summary>Access to AES key files for <see cref="BifBuilder"/> (bootgen creates missing ones).</summary>
+public interface IAesKeyFiles
+{
+    bool Exists(string name);
+
+    void Write(string name, byte[] content);
+}
+
+/// <summary>Key files relative to a folder (the BIF's).</summary>
+public sealed class FolderKeyFiles(string folder) : IAesKeyFiles
+{
+    private string Full(string name) => Path.IsPathRooted(name) ? name : Path.Combine(folder, name);
+
+    public bool Exists(string name) => File.Exists(Full(name));
+
+    public void Write(string name, byte[] content) => File.WriteAllBytes(Full(name), content);
 }
