@@ -84,7 +84,7 @@ public sealed class VerifyTests
         bytes[offset] ^= 0x40;
 
         var r = BootImageVerifier.Verify(bytes, BootImageReader.Read(bytes));
-        var failed = Assert.Single(r.Items.Where(i => i.Status == VerifyStatus.Invalid));
+        var failed = Assert.Single(r.Items, i => i.Status == VerifyStatus.Invalid);
         Assert.Equal(partition, failed.Partition);
         Assert.Equal(what, failed.What);
     }
