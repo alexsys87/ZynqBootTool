@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerates the reference images used by the tests. Needs: arm-none-eabi and aarch64-linux-gnu binutils,
-# dtc and mkimage (device-tree-compiler, u-boot-tools),
+# dtc and mkimage (device-tree-compiler, u-boot-tools), openssl,
 # Xilinx bootgen (github.com/Xilinx/bootgen) and zynq-mkbootimage (github.com/antmicro/zynq-mkbootimage).
 #   BOOTGEN=/path/bootgen MKBOOTIMAGE=/path/mkbootimage ./make_fixtures.sh
 set -euo pipefail
@@ -92,5 +92,12 @@ mkimage -q -A arm64 -O linux -T kernel -C none -a 0x200000 -e 0x200000 -n "Test 
 # bootgen -process_bitstream bin: bitstreams as the FPGA manager loads them
 (cd zynq && printf 'all:\n{\n system.bit\n}\n' > $W/z.bif && cp system.bit $W/ && (cd $W && $BOOTGEN -arch zynq -image z.bif -process_bitstream bin -w on >/dev/null) && cp $W/system.bit.bin .)
 (cd zynqmp && printf 'all:\n{\n [destination_device=pl] zu.bit\n}\n' > $W/zm.bif && cp zu.bit $W/ && (cd $W && $BOOTGEN -arch zynqmp -image zm.bif -process_bitstream bin -w on >/dev/null) && cp $W/zu.bit.bin .)
+# Checksums and RSA authentication (keys made for the run and not kept); the PPK hashes as bootgen prints them for the eFuses.
+(cd secure && mkdir -p keys && for k in psk2048 ssk2048; do openssl genrsa -out keys/$k.pem 2048 2>/dev/null; done \
+  && for k in psk4096 ssk4096; do openssl genrsa -out keys/$k.pem 4096 2>/dev/null; done \
+  && $BOOTGEN -arch zynq -image zynq_md5.bif -o zynq_md5.bin -w on >/dev/null \
+  && $BOOTGEN -arch zynq -image zynq_auth.bif -o zynq_auth.bin -w on -efuseppkbits zynq_ppk.txt >/dev/null \
+  && $BOOTGEN -arch zynqmp -image zynqmp_sha3.bif -o zynqmp_sha3.bin -w on >/dev/null \
+  && $BOOTGEN -arch zynqmp -image zynqmp_auth.bif -o zynqmp_auth.bin -w on -efuseppkbits zynqmp_ppk.txt >/dev/null; rm -rf keys)
 rm -rf $W
 echo done

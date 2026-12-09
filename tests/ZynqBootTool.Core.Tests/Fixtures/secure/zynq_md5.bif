@@ -1,0 +1,6 @@
+img: {
+ [bootloader] ../zynq/fsbl.elf
+ [checksum=md5] ../zynq/system.bit
+ [checksum=md5] ../zynq/u-boot.elf
+ [checksum=md5, load=0x100000] ../zynq/system.dtb
+}

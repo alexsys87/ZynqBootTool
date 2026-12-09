@@ -1,0 +1,11 @@
+img: {
+ [pskfile] keys/psk4096.pem
+ [sskfile] keys/ssk4096.pem
+ [auth_params] ppk_select=0; spk_id=0x00000001
+ [pmufw_image] ../zynqmp/pmufw.elf
+ [bootloader, destination_cpu=a53-0, authentication=rsa] ../zynqmp/fsbl_a53.elf
+ [destination_device=pl, authentication=rsa] ../zynqmp/zu.bit
+ [destination_cpu=a53-0, exception_level=el-3, trustzone, authentication=rsa] ../zynqmp/bl31.elf
+ [load=0x100000, destination_cpu=a53-0, authentication=rsa] ../zynqmp/data.bin
+ [load=0x200000, destination_cpu=a53-0] ../zynqmp/data.bin
+}

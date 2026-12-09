@@ -1,0 +1,7 @@
+img: {
+ [pmufw_image] ../zynqmp/pmufw.elf
+ [bootloader, destination_cpu=a53-0, checksum=sha3] ../zynqmp/fsbl_a53.elf
+ [destination_device=pl, checksum=sha3] ../zynqmp/zu.bit
+ [destination_cpu=a53-0, exception_level=el-3, trustzone, checksum=sha3] ../zynqmp/bl31.elf
+ [load=0x100000, destination_cpu=a53-0, checksum=sha3] ../zynqmp/data.bin
+}

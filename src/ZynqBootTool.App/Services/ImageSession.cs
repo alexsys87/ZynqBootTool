@@ -1,6 +1,7 @@
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ZynqBootTool.Core.Boot;
+using ZynqBootTool.Core.Secure;
 
 namespace ZynqBootTool.App.Services;
 
@@ -22,6 +23,10 @@ public sealed partial class ImageSession : ObservableObject
     [ObservableProperty]
     private ReadResult? _lastRead;
 
+    /// <summary>Checksums and signatures of the file on disk (null for a new image).</summary>
+    [ObservableProperty]
+    private VerifyReport? _verification;
+
     /// <summary>Raised after the model changed (open, new, edit).</summary>
     public event EventHandler? ImageChanged;
 
@@ -35,6 +40,7 @@ public sealed partial class ImageSession : ObservableObject
         var bytes = File.ReadAllBytes(path);
         var result = BootImageReader.Read(bytes, arch);
         LastRead = result;
+        Verification = BootImageVerifier.Verify(bytes, result);
         FilePath = path;
         Image = result.Image;
         IsDirty = false;
@@ -48,6 +54,7 @@ public sealed partial class ImageSession : ObservableObject
         Image = BootImage.CreateEmpty(arch);
         FilePath = null;
         LastRead = null;
+        Verification = null;
         IsDirty = false;
         OnPropertyChanged(nameof(DisplayName));
         ImageChanged?.Invoke(this, EventArgs.Empty);
@@ -64,6 +71,7 @@ public sealed partial class ImageSession : ObservableObject
         FilePath = path;
         IsDirty = false;
         LastRead = BootImageReader.Read(result.Bytes, image.Arch);
+        Verification = BootImageVerifier.Verify(result.Bytes, LastRead);
         // Positions (and offsets relative to them) now refer to the saved file.
         for (int i = 0; i < image.Partitions.Count && i < LastRead.Image.Partitions.Count; i++)
         {

@@ -113,6 +113,9 @@
   <data name="Check_BitstreamDevice" xml:space="preserve"><value>«{0}» конфигурирует {1}.</value></data>
   <data name="Check_Payload" xml:space="preserve"><value>«{0}»: {1}</value></data>
   <data name="Check_TooManyImages" xml:space="preserve"><value>Образов: {0} — больше, чем резервирует bootgen ({1}): таблицы заголовков увеличатся, BootROM это допускает.</value></data>
+  <data name="Check_VerifyFailed" xml:space="preserve"><value>{0}: {1} — {2}</value></data>
+  <data name="Check_VerifyOk" xml:space="preserve"><value>Контрольные суммы и подписи файла верны (проверок: {0}).</value></data>
+  <data name="Check_PpkHash" xml:space="preserve"><value>Хэш PPK для eFuse ({0}): {1}</value></data>
   <data name="Check_Security" xml:space="preserve"><value>Образ использует шифрование или аутентификацию: после пересборки подписи могут перестать совпадать.</value></data>
   <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>В образе есть ошибки</value></data>
   <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>Проверка нашла ошибок: {0}. Образ может не загрузиться.</value></data>

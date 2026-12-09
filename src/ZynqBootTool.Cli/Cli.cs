@@ -81,6 +81,7 @@ public static class Cli
         new DtbCommand(),
         new BootargsCommand(),
         new CompareCommand(),
+        new VerifyCommand(),
     };
 
     public static string Version =>

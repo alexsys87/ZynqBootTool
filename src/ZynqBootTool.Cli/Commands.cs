@@ -3,6 +3,7 @@ using System.Text;
 using ZynqBootTool.Core.Bif;
 using ZynqBootTool.Core.Boot;
 using ZynqBootTool.Core.Compare;
+using ZynqBootTool.Core.Secure;
 using ZynqBootTool.Core.Payload;
 
 namespace ZynqBootTool.Cli;
@@ -743,5 +744,47 @@ internal sealed class CompareCommand : Command
 
         int rows = (int)Math.Min(a.GetNumber("max-rows") ?? 256, int.MaxValue);
         return sb.Append(ByteDiff.HexDump(p.Left.Data, p.Right.Data, rows)).ToString();
+    }
+}
+
+internal sealed class VerifyCommand : Command
+{
+    public override string Name => "verify";
+    public override string Summary => "verify checksums and RSA signatures (Zynq MD5 / RSA-2048, ZynqMP SHA3 / RSA-4096)";
+    public override string Arguments => "<BOOT.BIN>";
+    public override string Details =>
+        "Checks the header checksums, partition checksums, SPK, header, boot header and partition signatures with\n" +
+        "the public keys in the certificates, and prints the PPK hash to compare with the eFuses.\n" +
+        "Exit code 1 when a check fails (with --require also when the image has no checksums or signatures).";
+
+    public override IReadOnlyList<OptionSpec> Options { get; } = new[]
+    {
+        Common.Arch,
+        new OptionSpec(new[] { "--ppk-hash" }, "HEX", "also require this PPK hash (as in the eFuses)"),
+        new OptionSpec(new[] { "--require" }, null, "fail when nothing is signed or checksummed"),
+    };
+
+    public override int Execute(ParsedArgs a, CliContext ctx)
+    {
+        var bytes = File.ReadAllBytes(Common.Input(a));
+        var read = BootImageReader.Read(bytes, Common.ArchOf(a));
+        var report = BootImageVerifier.Verify(bytes, read);
+        ctx.Out.Write(BootImageVerifier.Report(report));
+        bool fail = !report.AllValid || (a.Has("require") && !report.HasSecurity);
+        if (a.Get("ppk-hash") is { } expected)
+        {
+            string want = expected.Replace(" ", "", StringComparison.Ordinal).Replace("0x", "", StringComparison.OrdinalIgnoreCase);
+            if (report.PpkHash is null || !string.Equals(report.PpkHash, want, StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Out.WriteLine("the PPK hash does not match " + expected);
+                fail = true;
+            }
+            else
+            {
+                ctx.Out.WriteLine("the PPK hash matches");
+            }
+        }
+
+        return fail ? 1 : 0;
     }
 }

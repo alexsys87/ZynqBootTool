@@ -113,6 +113,9 @@
   <data name="Check_BitstreamDevice" xml:space="preserve"><value>"{0}" configures {1}.</value></data>
   <data name="Check_Payload" xml:space="preserve"><value>"{0}": {1}</value></data>
   <data name="Check_TooManyImages" xml:space="preserve"><value>{0} images, more than bootgen makes room for ({1}): the header tables grow, which the BootROM accepts.</value></data>
+  <data name="Check_VerifyFailed" xml:space="preserve"><value>{0}: {1} — {2}</value></data>
+  <data name="Check_VerifyOk" xml:space="preserve"><value>Checksums and signatures of the file are valid ({0} checks).</value></data>
+  <data name="Check_PpkHash" xml:space="preserve"><value>PPK hash for the eFuses ({0}): {1}</value></data>
   <data name="Check_Security" xml:space="preserve"><value>The image uses encryption or authentication: after a rebuild signatures may no longer match.</value></data>
   <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>The image has errors</value></data>
   <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>The checks found {0} errors: the image may not boot.</value></data>

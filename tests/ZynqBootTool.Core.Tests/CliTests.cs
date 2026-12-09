@@ -168,4 +168,27 @@ public sealed class CliTests
         Assert.Contains("^^", Run("compare", original, edited, "-p", "system.dtb", "--hex").Out, StringComparison.Ordinal);
         Assert.Equal(2, Run("compare", original).Exit);
     }
+
+    [Fact]
+    public void Verify_ChecksSignaturesAndPpkHash()
+    {
+        string signed = Fixture("secure", "zynqmp_auth.bin");
+        string ppk = File.ReadAllText(Fixture("secure", "zynqmp_ppk.txt")).Trim();
+        var ok = Run("verify", signed, "--ppk-hash", ppk, "--require");
+        Assert.Equal(0, ok.Exit);
+        Assert.Contains("all checksums and signatures are valid", ok.Out, StringComparison.Ordinal);
+        Assert.Contains("the PPK hash matches", ok.Out, StringComparison.Ordinal);
+        Assert.Equal(1, Run("verify", signed, "--ppk-hash", "00").Exit);
+
+        Assert.Equal(0, Run("verify", Fixture("zynq", "expected.bin")).Exit);
+        Assert.Equal(1, Run("verify", Fixture("zynq", "expected.bin"), "--require").Exit);
+
+        using var tmp = new TempDir();
+        var bytes = File.ReadAllBytes(Fixture("secure", "zynq_md5.bin"));
+        bytes[BootImageReader.Read(bytes).Image.Partitions[1].SourcePosition] ^= 1;
+        File.WriteAllBytes(tmp.File("bad.bin"), bytes);
+        var bad = Run("verify", tmp.File("bad.bin"));
+        Assert.Equal(1, bad.Exit);
+        Assert.Contains("FAIL", bad.Out, StringComparison.Ordinal);
+    }
 }

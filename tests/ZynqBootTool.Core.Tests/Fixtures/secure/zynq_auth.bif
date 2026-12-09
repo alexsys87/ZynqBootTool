@@ -1,0 +1,9 @@
+img: {
+ [pskfile] keys/psk2048.pem
+ [sskfile] keys/ssk2048.pem
+ [bootloader, authentication=rsa] ../zynq/fsbl.elf
+ [authentication=rsa] ../zynq/system.bit
+ [authentication=rsa] ../zynq/u-boot.elf
+ [load=0x100000, authentication=rsa, checksum=md5] ../zynq/system.dtb
+ [load=0x200000] ../zynq/system.dtb
+}

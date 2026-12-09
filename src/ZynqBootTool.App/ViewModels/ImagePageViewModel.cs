@@ -9,6 +9,7 @@ using ZynqBootTool.App.Localization;
 using ZynqBootTool.App.Services;
 using ZynqBootTool.Core.Bif;
 using ZynqBootTool.Core.Boot;
+using ZynqBootTool.Core.Secure;
 using ZynqBootTool.Core.Payload;
 using PA = ZynqBootTool.Core.Boot.PartitionAttributes;
 
@@ -830,6 +831,32 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
 
     // ---- Helpers ----
 
+    /// <summary>Checksums and signatures of the file as it is on disk (only while the image is unchanged).</summary>
+    private void AddVerification(BootImage image)
+    {
+        if (_session.IsDirty || _session.Verification is not { HasSecurity: true } report)
+        {
+            return;
+        }
+
+        foreach (var item in report.Items.Where(i => i.Status == VerifyStatus.Invalid))
+        {
+            var partition = item.Partition is int index && index < image.Partitions.Count ? image.Partitions[index] : null;
+            Issues.Add(new IssueRow(CheckSeverity.Error, Loc.Format("Check_VerifyFailed", item.Target, item.What, item.Detail), partition));
+        }
+
+        int valid = report.Items.Count(i => i.Status == VerifyStatus.Valid);
+        if (report.AllValid)
+        {
+            Issues.Add(new IssueRow(CheckSeverity.Info, Loc.Format("Check_VerifyOk", valid), null));
+        }
+
+        if (report.PpkHash is { } ppk)
+        {
+            Issues.Add(new IssueRow(CheckSeverity.Info, Loc.Format("Check_PpkHash", report.PpkHashAlgorithm, ppk), null));
+        }
+    }
+
     private void Refresh()
     {
         var selected = SelectedRow?.Partition;
@@ -864,6 +891,8 @@ public sealed partial class ImagePageViewModel : LocalizedViewModel
             {
                 Issues.Add(new IssueRow(CheckSeverity.Warning, w, null));
             }
+
+            AddVerification(image);
 
             _loading = true;
             HeaderWord44 = "0x" + image.Header.Attributes.ToString("X8", CultureInfo.InvariantCulture);

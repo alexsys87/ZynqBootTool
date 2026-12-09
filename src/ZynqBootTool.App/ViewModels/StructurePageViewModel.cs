@@ -15,14 +15,28 @@ public sealed partial class StructurePageViewModel : LocalizedViewModel
         _session = session;
         _session.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ImageSession.LastRead) or nameof(ImageSession.IsDirty))
+            if (e.PropertyName is nameof(ImageSession.LastRead) or nameof(ImageSession.IsDirty) or nameof(ImageSession.Verification))
             {
                 OnPropertyChanged(string.Empty);
             }
         };
     }
 
-    public string Report => _session.LastRead is { } r ? BootImageReport.Describe(r) + Contents(r.Image) : Loc.Get("Structure_Empty");
+    public string Report => _session.LastRead is { } r
+        ? BootImageReport.Describe(r) + Contents(r.Image) + Security(_session.Verification)
+        : Loc.Get("Structure_Empty");
+
+    /// <summary>Checksums and signatures, like the "verify" command of the CLI.</summary>
+    private static string Security(ZynqBootTool.Core.Secure.VerifyReport? report)
+    {
+        if (report is null)
+        {
+            return "";
+        }
+
+        var lines = ZynqBootTool.Core.Secure.BootImageVerifier.Report(report).TrimEnd().Split('\n');
+        return "\nCHECKSUMS AND SIGNATURES\n" + string.Concat(lines.Select(l => "  " + l + "\n"));
+    }
 
     /// <summary>What each partition holds (DTB, FIT, uImage, bitstream), like the "info" command of the CLI.</summary>
     private static string Contents(BootImage image)

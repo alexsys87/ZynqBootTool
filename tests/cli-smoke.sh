@@ -55,4 +55,10 @@ if "$CLI" compare zynq.bin args.bin --exit-code > compare.txt; then echo "compar
 grep -q "changed  system.dtb" compare.txt
 "$CLI" compare zynq.bin args.bin -p image.ub | grep -q "^+.*root=/dev/sda1"
 
+step "verify checksums and signatures"
+"$CLI" verify "$DATA/secure/zynqmp_auth.bin" --require --ppk-hash "$(tr -d '\r\n' < "$DATA/secure/zynqmp_ppk.txt")"
+"$CLI" verify "$DATA/secure/zynq_auth.bin" --require
+"$CLI" verify "$DATA/secure/zynqmp_sha3.bin" --require
+if "$CLI" verify zynq.bin --require > /dev/null; then echo "verify --require should fail without signatures"; exit 1; fi
+
 echo "cli smoke test passed"
