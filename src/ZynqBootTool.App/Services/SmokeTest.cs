@@ -14,11 +14,11 @@ public static class SmokeTest
 {
     public const string Argument = "--smoke-test";
 
-    private static readonly Type[] Pages = [typeof(ImagePage), typeof(BuildPage), typeof(DeviceTreePage), typeof(StructurePage), typeof(SettingsPage)];
+    private static readonly Type[] Pages = [typeof(ImagePage), typeof(BuildPage), typeof(DeviceTreePage), typeof(ComparePage), typeof(StructurePage), typeof(SettingsPage)];
 
     public static string LogPath => Path.Combine(SettingsService.DataFolder, "smoke.log");
 
-    public static async Task<int> RunAsync(MainWindow window, AppearanceService appearance, ImageSession session, DeviceTreePageViewModel deviceTree, string? imageFile)
+    public static async Task<int> RunAsync(MainWindow window, AppearanceService appearance, ImageSession session, DeviceTreePageViewModel deviceTree, ComparePageViewModel compare, string? imageFile)
     {
         var log = new List<string>();
         void Step(string text) => log.Add($"{DateTime.Now:HH:mm:ss.fff} {text}");
@@ -60,6 +60,33 @@ public static class SmokeTest
                     }
 
                     Step($"DTS editor: {deviceTree.Trees.Count} tree(s), check reported {rows.Count(r => r.IsError)} error(s)");
+                }
+
+                // Compare: the file with itself, then with the open image after a change of bootargs.
+                window.ShowPage(typeof(ComparePage));
+                compare.CompareFiles(imageFile, imageFile);
+                await Task.Delay(300);
+                if (compare.Rows.Count < 2 || compare.Rows.Any(r => r.Status != ZynqBootTool.Core.Compare.DiffStatus.Same))
+                {
+                    throw new InvalidOperationException("an image compared with itself shows differences");
+                }
+
+                if (deviceTree.HasTree)
+                {
+                    deviceTree.Bootargs = "console=ttyPS0,115200 smoke";
+                    deviceTree.ApplyBootargsCommand.Execute(null);
+                    compare.UseOpenImageCommand.Execute(null);
+                    compare.SwapCommand.Execute(null);
+                    var changed = compare.Rows.Where(r => r.Status == ZynqBootTool.Core.Compare.DiffStatus.Changed).ToList();
+                    compare.SelectedRow = changed.FirstOrDefault(r => !r.IsHeader);
+                    await Task.Delay(1000);
+                    if (changed.Count == 0 || !compare.DiffText.Contains("smoke", StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException("the changed bootargs are not shown by the comparison");
+                    }
+
+                    Step($"compare: {changed.Count} changed row(s), diff of {compare.SelectedRow?.Name}");
+                    session.Open(imageFile);
                 }
                 window.ShowPage(typeof(StructurePage));
                 await Task.Delay(400);

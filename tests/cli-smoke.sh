@@ -49,4 +49,10 @@ step "extract, replace"
 "$CLI" replace zynqmp.bin --pmu -i pmu.elf -o pmu.bin
 cmp pmu.bin zynqmp.bin
 
+step "compare"
+"$CLI" compare zynq.bin same.bin --exit-code
+if "$CLI" compare zynq.bin args.bin --exit-code > compare.txt; then echo "compare should report the change"; exit 1; fi
+grep -q "changed  system.dtb" compare.txt
+"$CLI" compare zynq.bin args.bin -p image.ub | grep -q "^+.*root=/dev/sda1"
+
 echo "cli smoke test passed"

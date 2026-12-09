@@ -116,6 +116,42 @@
   <data name="Check_Security" xml:space="preserve"><value>The image uses encryption or authentication: after a rebuild signatures may no longer match.</value></data>
   <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>The image has errors</value></data>
   <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>The checks found {0} errors: the image may not boot.</value></data>
+  <data name="Nav_Compare" xml:space="preserve"><value>Compare</value></data>
+  <data name="Cmp_Header" xml:space="preserve"><value>Compare images</value></data>
+  <data name="Cmp_Description" xml:space="preserve"><value>Two BOOT.BIN side by side: boot header fields, partitions paired by image name, and for the selected pair its fields and differences — DTS lines for device trees (also inside FIT), otherwise a hex dump.</value></data>
+  <data name="Cmp_Browse" xml:space="preserve"><value>Open…</value></data>
+  <data name="Cmp_UseOpen" xml:space="preserve"><value>Open image</value></data>
+  <data name="Cmp_Swap" xml:space="preserve"><value>Swap sides</value></data>
+  <data name="Cmp_Reload" xml:space="preserve"><value>Read the files again</value></data>
+  <data name="Cmp_PickLeft" xml:space="preserve"><value>First image (−)</value></data>
+  <data name="Cmp_PickRight" xml:space="preserve"><value>Second image (+)</value></data>
+  <data name="Cmp_OpenImage" xml:space="preserve"><value>{0} (open in the editor)</value></data>
+  <data name="Cmp_OpenImageUnsaved" xml:space="preserve"><value>{0} (open in the editor, unsaved changes)</value></data>
+  <data name="Cmp_Hint" xml:space="preserve"><value>Choose two images to compare.</value></data>
+  <data name="Cmp_PickOther" xml:space="preserve"><value>Choose the second image.</value></data>
+  <data name="Cmp_DropHint" xml:space="preserve"><value>Open two images with the buttons above or drop the files here (two at once, or one at a time).</value></data>
+  <data name="Cmp_ReadFailed" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Cmp_SummarySame" xml:space="preserve"><value>No differences in the headers and partitions.</value></data>
+  <data name="Cmp_SummaryMoved" xml:space="preserve"><value>Same contents; some partitions are at other offsets.</value></data>
+  <data name="Cmp_SummaryDiff" xml:space="preserve"><value>Differences in {0} of {1} partitions.</value></data>
+  <data name="Cmp_SummaryHeader" xml:space="preserve"><value>The boot header differs.</value></data>
+  <data name="Cmp_BootHeader" xml:space="preserve"><value>Boot header</value></data>
+  <data name="Cmp_Status_Same" xml:space="preserve"><value>same</value></data>
+  <data name="Cmp_Status_Moved" xml:space="preserve"><value>moved</value></data>
+  <data name="Cmp_Status_Changed" xml:space="preserve"><value>changed</value></data>
+  <data name="Cmp_Status_Added" xml:space="preserve"><value>added</value></data>
+  <data name="Cmp_Status_Removed" xml:space="preserve"><value>removed</value></data>
+  <data name="Cmp_Col_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Cmp_Col_LeftSize" xml:space="preserve"><value>− size</value></data>
+  <data name="Cmp_Col_RightSize" xml:space="preserve"><value>+ size</value></data>
+  <data name="Cmp_Col_Field" xml:space="preserve"><value>Field</value></data>
+  <data name="Cmp_OnlyChanged" xml:space="preserve"><value>Only differences</value></data>
+  <data name="Cmp_Hex" xml:space="preserve"><value>Hex</value></data>
+  <data name="Cmp_HexTip" xml:space="preserve"><value>Show differing bytes instead of DTS lines</value></data>
+  <data name="Cmp_OnlyLeft" xml:space="preserve"><value>The partition is only in the first image.</value></data>
+  <data name="Cmp_OnlyRight" xml:space="preserve"><value>The partition is only in the second image.</value></data>
+  <data name="Cmp_DataSame" xml:space="preserve"><value>The data is the same.</value></data>
+  <data name="Cmp_BytesDiffer" xml:space="preserve"><value>{0:N0} byte(s) differ in {1} range(s)</value></data>
   <data name="Dt_Header" xml:space="preserve"><value>Device tree</value></data>
   <data name="Dt_Description" xml:space="preserve"><value>Device trees of the open image: DTB partitions and flat_dt images inside FIT (image.ub). Edit the source or only the kernel command line; in a FIT the hashes are recalculated.</value></data>
   <data name="Dt_Tree" xml:space="preserve"><value>Tree:</value></data>

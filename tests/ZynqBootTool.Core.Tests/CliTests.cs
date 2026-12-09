@@ -147,4 +147,25 @@ public sealed class CliTests
         Assert.Equal(0, Run("--version").Exit);
         Assert.Equal(0, Run("dtb", "--help").Exit);
     }
+
+    [Fact]
+    public void Compare_ReportsDifferencesAndExitCode()
+    {
+        using var tmp = new TempDir();
+        string original = Fixture("zynq", "expected.bin");
+        string edited = tmp.File("edited.bin");
+        Assert.Equal(0, Run("bootargs", original, "--set", "console=ttyPS0", "-o", edited).Exit);
+
+        Assert.Equal(0, Run("compare", original, original, "--exit-code").Exit);
+        var r = Run("compare", original, edited, "--exit-code");
+        Assert.Equal(1, r.Exit);
+        Assert.Contains("changed  system.dtb", r.Out, StringComparison.Ordinal);
+        Assert.Contains("same     fsbl.elf", r.Out, StringComparison.Ordinal);
+
+        var details = Run("compare", original, edited, "-p", "system.dtb");
+        Assert.Equal(0, details.Exit);
+        Assert.Contains("+\t\tbootargs = \"console=ttyPS0\";", details.Out, StringComparison.Ordinal);
+        Assert.Contains("^^", Run("compare", original, edited, "-p", "system.dtb", "--hex").Out, StringComparison.Ordinal);
+        Assert.Equal(2, Run("compare", original).Exit);
+    }
 }

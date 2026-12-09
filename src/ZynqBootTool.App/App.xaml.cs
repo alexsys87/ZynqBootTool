@@ -43,7 +43,7 @@ public partial class App : Application
         {
             var session = _services.GetRequiredService<ImageSession>();
             var image = e.Args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal) && File.Exists(a));
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () => Shutdown(await SmokeTest.RunAsync(window, appearance, session, _services.GetRequiredService<DeviceTreePageViewModel>(), image)));
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () => Shutdown(await SmokeTest.RunAsync(window, appearance, session, _services.GetRequiredService<DeviceTreePageViewModel>(), _services.GetRequiredService<ComparePageViewModel>(), image)));
             return;
         }
 
@@ -85,11 +85,13 @@ public partial class App : Application
         services.AddSingleton<BuildPageViewModel>();
         services.AddSingleton<StructurePageViewModel>();
         services.AddSingleton<DeviceTreePageViewModel>();
+        services.AddSingleton<ComparePageViewModel>();
         services.AddSingleton<SettingsPageViewModel>();
         services.AddSingleton<ImagePage>();
         services.AddSingleton<BuildPage>();
         services.AddSingleton<StructurePage>();
         services.AddSingleton<DeviceTreePage>();
+        services.AddSingleton<ComparePage>();
         services.AddSingleton<SettingsPage>();
         services.AddSingleton<MainWindow>();
 

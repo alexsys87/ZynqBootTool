@@ -1,0 +1,180 @@
+<Page
+    x:Class="ZynqBootTool.App.Views.Pages.ComparePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:ZynqBootTool.App.Views.Controls"
+    xmlns:loc="clr-namespace:ZynqBootTool.App.Localization"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    AllowDrop="True"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+
+    <Page.Resources>
+        <Style x:Key="ToolButton" BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+            <Setter Property="Margin" Value="0,0,6,6" />
+        </Style>
+        <Style x:Key="MonoCell" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource CodeFont}" />
+        </Style>
+        <!-- Status colours of a comparison row. -->
+        <Style x:Key="StatusCell" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsChanged}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsAdded}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsMoved}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FieldCell" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource CodeFont}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsChanged}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="24,8,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock FontSize="24" FontWeight="SemiBold" Text="{loc:Tr Cmp_Header}" />
+            <TextBlock Style="{StaticResource SecondaryText}" Text="{loc:Tr Cmp_Description}" />
+        </StackPanel>
+
+        <!-- The two images. -->
+        <Grid Grid.Row="1" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,10,6" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="−" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center" Text="{Binding LeftName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LeftPath}" />
+            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal">
+                <ui:Button Style="{StaticResource ToolButton}" Command="{Binding PickLeftCommand}" Content="{loc:Tr Cmp_Browse}" Icon="{ui:SymbolIcon FolderOpen24}" />
+                <ui:Button Style="{StaticResource ToolButton}" Command="{Binding UseOpenImageCommand}" Content="{loc:Tr Cmp_UseOpen}" Icon="{ui:SymbolIcon DocumentEdit24}" IsEnabled="{Binding HasOpenImage}" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,10,6" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource SystemFillColorSuccessBrush}" Text="+" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center" Text="{Binding RightName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RightPath}" />
+            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
+                <ui:Button Style="{StaticResource ToolButton}" Command="{Binding PickRightCommand}" Content="{loc:Tr Cmp_Browse}" Icon="{ui:SymbolIcon FolderOpen24}" />
+                <ui:Button Style="{StaticResource ToolButton}" Command="{Binding SwapCommand}" Icon="{ui:SymbolIcon ArrowSwap24}" ToolTip="{loc:Tr Cmp_Swap}" />
+                <ui:Button Style="{StaticResource ToolButton}" Command="{Binding ReloadCommand}" Icon="{ui:SymbolIcon ArrowClockwise24}" ToolTip="{loc:Tr Cmp_Reload}" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock FontWeight="SemiBold" Text="{Binding Summary}" TextWrapping="Wrap" />
+            <ui:InfoBar
+                Margin="0,6,0,0"
+                IsClosable="True"
+                IsOpen="{Binding IsStatusOpen, Mode=TwoWay}"
+                Message="{Binding StatusText}"
+                Severity="{Binding StatusSeverity}" />
+        </StackPanel>
+
+        <Grid Grid.Row="3" Visibility="{Binding HasComparison, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" MinWidth="260" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="6*" MinWidth="300" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Header and partition pairs. -->
+            <DataGrid
+                x:Name="RowsGrid"
+                Grid.Column="0"
+                AutoGenerateColumns="False"
+                CanUserAddRows="False"
+                CanUserDeleteRows="False"
+                CanUserReorderColumns="False"
+                CanUserSortColumns="False"
+                HeadersVisibility="Column"
+                IsReadOnly="True"
+                ItemsSource="{Binding Rows}"
+                SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Width="Auto" Binding="{Binding Number}" Header="#" />
+                    <DataGridTextColumn Width="*" MinWidth="120" Binding="{Binding Name}" Header="{loc:Tr Col_Image}" />
+                    <DataGridTextColumn Width="Auto" Binding="{Binding StatusText}" ElementStyle="{StaticResource StatusCell}" Header="{loc:Tr Cmp_Col_Status}" />
+                    <DataGridTextColumn Width="Auto" Binding="{Binding LeftSize}" ElementStyle="{StaticResource MonoCell}" Header="{loc:Tr Cmp_Col_LeftSize}" />
+                    <DataGridTextColumn Width="Auto" Binding="{Binding RightSize}" ElementStyle="{StaticResource MonoCell}" Header="{loc:Tr Cmp_Col_RightSize}" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+            <!-- Fields and differences of the selected row. -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="2*" MinHeight="80" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="3*" MinHeight="80" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,4" LastChildFill="False">
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitle}" Margin="0" Text="{Binding SelectedRow.Name}" />
+                    <CheckBox DockPanel.Dock="Right" Content="{loc:Tr Cmp_OnlyChanged}" IsChecked="{Binding OnlyChangedFields}" />
+                </DockPanel>
+
+                <DataGrid
+                    Grid.Row="1"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    CanUserReorderColumns="False"
+                    HeadersVisibility="Column"
+                    IsReadOnly="True"
+                    ItemsSource="{Binding Fields}"
+                    SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="Auto" Binding="{Binding Name}" Header="{loc:Tr Cmp_Col_Field}" />
+                        <DataGridTextColumn Width="*" Binding="{Binding Left}" ElementStyle="{StaticResource FieldCell}" Header="−" />
+                        <DataGridTextColumn Width="*" Binding="{Binding Right}" ElementStyle="{StaticResource FieldCell}" Header="+" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <DockPanel Grid.Row="2" Margin="0,8,0,4" LastChildFill="False">
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryText}" Text="{Binding DiffSummary}" />
+                    <ui:ProgressRing Width="16" Height="16" Margin="8,0,0,0" IsIndeterminate="True" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                    <CheckBox DockPanel.Dock="Right" Content="{loc:Tr Cmp_Hex}" IsChecked="{Binding HexMode}" IsEnabled="{Binding HasTextForm}" ToolTip="{loc:Tr Cmp_HexTip}" />
+                </DockPanel>
+
+                <Border Grid.Row="3" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4">
+                    <controls:DiffView x:Name="Diff" Padding="4" DiffText="{Binding DiffText}" />
+                </Border>
+            </Grid>
+        </Grid>
+
+        <TextBlock
+            Grid.Row="3"
+            MaxWidth="460"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Style="{StaticResource SecondaryText}"
+            Text="{loc:Tr Cmp_DropHint}"
+            TextAlignment="Center"
+            Visibility="{Binding HasComparison, Converter={StaticResource InverseBoolToVisibility}}" />
+    </Grid>
+</Page>

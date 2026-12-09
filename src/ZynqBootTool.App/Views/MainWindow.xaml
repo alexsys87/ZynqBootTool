@@ -52,6 +52,11 @@
                         <ui:SymbolIcon Symbol="TextBulletListTree24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="{loc:Tr Nav_Compare}" TargetPageType="{x:Type pages:ComparePage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="BranchCompare24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="{loc:Tr Nav_Structure}" TargetPageType="{x:Type pages:StructurePage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="DocumentBulletList24" />

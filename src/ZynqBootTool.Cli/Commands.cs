@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ZynqBootTool.Core.Bif;
 using ZynqBootTool.Core.Boot;
+using ZynqBootTool.Core.Compare;
 using ZynqBootTool.Core.Payload;
 
 namespace ZynqBootTool.Cli;
@@ -647,5 +648,100 @@ internal sealed class BootargsCommand : Command
         }
 
         return Common.Save(a, image, ctx);
+    }
+}
+
+internal sealed class CompareCommand : Command
+{
+    public override string Name => "compare";
+    public override string Summary => "compare two boot images: header fields, partitions, differing bytes";
+    public override string Arguments => "<LEFT.BIN> <RIGHT.BIN>";
+    public override string Details =>
+        "Partitions are paired by image name. '*' marks changed fields. With -p the partition's differences are\n" +
+        "shown in detail: DTS lines for a device tree (also inside FIT), otherwise a hex dump of the differing rows.\n" +
+        "Exit code 0; with --exit-code 1 when the images differ (positions of partitions don't count).";
+
+    public override IReadOnlyList<OptionSpec> Options { get; } = new[]
+    {
+        Common.Arch,
+        new OptionSpec(new[] { "--all" }, null, "list unchanged fields too"),
+        new OptionSpec(new[] { "-p", "--partition" }, "SEL", "details of one pair: its number in the list (0, 1, ...) or image name"),
+        new OptionSpec(new[] { "--hex" }, null, "with -p: hex dump even when a text form exists"),
+        new OptionSpec(new[] { "--max-rows" }, "N", "with -p: rows of the hex dump (default 256)"),
+        new OptionSpec(new[] { "--exit-code" }, null, "exit with 1 when the images differ"),
+    };
+
+    public override int Execute(ParsedArgs a, CliContext ctx)
+    {
+        if (a.Positional.Count != 2)
+        {
+            throw new UsageException("expected two boot images");
+        }
+
+        var arch = Common.ArchOf(a);
+        var left = BootImageReader.Read(File.ReadAllBytes(a.Positional[0]), arch);
+        var right = BootImageReader.Read(File.ReadAllBytes(a.Positional[1]), arch);
+        var c = BootImageComparer.Compare(left, right);
+        if (a.Get("partition") is { } sel)
+        {
+            var pair = SelectPair(c, sel);
+            ctx.Out.Write(PairDetails(pair, left.Image.Arch, right.Image.Arch, a, Path.GetFileName(a.Positional[0]), Path.GetFileName(a.Positional[1])));
+        }
+        else
+        {
+            ctx.Out.WriteLine($"--- {a.Positional[0]}");
+            ctx.Out.WriteLine($"+++ {a.Positional[1]}");
+            ctx.Out.Write(BootImageComparer.Report(c, a.Has("all")));
+        }
+
+        return a.Has("exit-code") && !c.IsEquivalent ? 1 : 0;
+    }
+
+    private static PartitionComparison SelectPair(ImageComparison c, string selector)
+    {
+        if (int.TryParse(selector, NumberStyles.None, CultureInfo.InvariantCulture, out int index))
+        {
+            return index < c.Partitions.Count
+                ? c.Partitions[index]
+                : throw new CliException(Common.Inv($"no pair {index} (the comparison has {c.Partitions.Count})"));
+        }
+
+        return c.Partitions.FirstOrDefault(p =>
+                   string.Equals(p.Left?.ImageName, selector, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(p.Right?.ImageName, selector, StringComparison.OrdinalIgnoreCase))
+               ?? throw new CliException($"no partition named '{selector}' in either image");
+    }
+
+    private static string PairDetails(PartitionComparison p, BootArch leftArch, BootArch rightArch, ParsedArgs a, string leftName, string rightName)
+    {
+        var sb = new StringBuilder();
+        sb.Append(p.Name).Append(": ").Append(BootImageComparer.StatusText(p.Status)).Append('\n');
+        foreach (var f in p.Fields)
+        {
+            sb.Append(f.IsChanged ? " * " : "   ").Append(f.Name.PadRight(24)).Append(' ')
+              .Append((f.Left ?? "—").PadRight(34)).Append(' ').Append(f.Right ?? "—").Append('\n');
+        }
+
+        if (p.Left is null || p.Right is null || !p.DataDiffers)
+        {
+            return sb.ToString();
+        }
+
+        sb.Append('\n');
+        string? lt = a.Has("hex") ? null : BootImageComparer.ContentText(leftArch, p.Left);
+        string? rt = lt is null ? null : BootImageComparer.ContentText(rightArch, p.Right);
+        if (lt is not null && rt is not null)
+        {
+            string diff = TextDiff.Unified(lt, rt, 3, leftName, rightName);
+            if (diff.Length > 0)
+            {
+                return sb.Append(diff).ToString();
+            }
+
+            sb.Append("same contents in text form; differing bytes:\n");
+        }
+
+        int rows = (int)Math.Min(a.GetNumber("max-rows") ?? 256, int.MaxValue);
+        return sb.Append(ByteDiff.HexDump(p.Left.Data, p.Right.Data, rows)).ToString();
     }
 }

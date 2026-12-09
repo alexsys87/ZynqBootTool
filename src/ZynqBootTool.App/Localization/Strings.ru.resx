@@ -116,6 +116,42 @@
   <data name="Check_Security" xml:space="preserve"><value>Образ использует шифрование или аутентификацию: после пересборки подписи могут перестать совпадать.</value></data>
   <data name="Confirm_ErrorsTitle" xml:space="preserve"><value>В образе есть ошибки</value></data>
   <data name="Confirm_ErrorsMessage" xml:space="preserve"><value>Проверка нашла ошибок: {0}. Образ может не загрузиться.</value></data>
+  <data name="Nav_Compare" xml:space="preserve"><value>Сравнение</value></data>
+  <data name="Cmp_Header" xml:space="preserve"><value>Сравнение образов</value></data>
+  <data name="Cmp_Description" xml:space="preserve"><value>Два BOOT.BIN рядом: поля загрузочного заголовка, разделы, сопоставленные по имени образа, а для выбранной пары — её поля и различия: строки DTS для деревьев устройств (в том числе внутри FIT), для остального — hex-дамп.</value></data>
+  <data name="Cmp_Browse" xml:space="preserve"><value>Открыть…</value></data>
+  <data name="Cmp_UseOpen" xml:space="preserve"><value>Открытый образ</value></data>
+  <data name="Cmp_Swap" xml:space="preserve"><value>Поменять местами</value></data>
+  <data name="Cmp_Reload" xml:space="preserve"><value>Перечитать файлы</value></data>
+  <data name="Cmp_PickLeft" xml:space="preserve"><value>Первый образ (−)</value></data>
+  <data name="Cmp_PickRight" xml:space="preserve"><value>Второй образ (+)</value></data>
+  <data name="Cmp_OpenImage" xml:space="preserve"><value>{0} (открыт в редакторе)</value></data>
+  <data name="Cmp_OpenImageUnsaved" xml:space="preserve"><value>{0} (открыт в редакторе, есть несохранённые правки)</value></data>
+  <data name="Cmp_Hint" xml:space="preserve"><value>Выберите два образа для сравнения.</value></data>
+  <data name="Cmp_PickOther" xml:space="preserve"><value>Выберите второй образ.</value></data>
+  <data name="Cmp_DropHint" xml:space="preserve"><value>Откройте два образа кнопками выше или перетащите файлы сюда (оба сразу или по одному).</value></data>
+  <data name="Cmp_ReadFailed" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Cmp_SummarySame" xml:space="preserve"><value>Различий в заголовках и разделах нет.</value></data>
+  <data name="Cmp_SummaryMoved" xml:space="preserve"><value>Содержимое одинаковое, часть разделов стоит по другим смещениям.</value></data>
+  <data name="Cmp_SummaryDiff" xml:space="preserve"><value>Различаются {0} из {1} разделов.</value></data>
+  <data name="Cmp_SummaryHeader" xml:space="preserve"><value>Загрузочный заголовок отличается.</value></data>
+  <data name="Cmp_BootHeader" xml:space="preserve"><value>Загрузочный заголовок</value></data>
+  <data name="Cmp_Status_Same" xml:space="preserve"><value>совпадает</value></data>
+  <data name="Cmp_Status_Moved" xml:space="preserve"><value>смещён</value></data>
+  <data name="Cmp_Status_Changed" xml:space="preserve"><value>изменён</value></data>
+  <data name="Cmp_Status_Added" xml:space="preserve"><value>добавлен</value></data>
+  <data name="Cmp_Status_Removed" xml:space="preserve"><value>удалён</value></data>
+  <data name="Cmp_Col_Status" xml:space="preserve"><value>Состояние</value></data>
+  <data name="Cmp_Col_LeftSize" xml:space="preserve"><value>− размер</value></data>
+  <data name="Cmp_Col_RightSize" xml:space="preserve"><value>+ размер</value></data>
+  <data name="Cmp_Col_Field" xml:space="preserve"><value>Поле</value></data>
+  <data name="Cmp_OnlyChanged" xml:space="preserve"><value>Только различия</value></data>
+  <data name="Cmp_Hex" xml:space="preserve"><value>Hex</value></data>
+  <data name="Cmp_HexTip" xml:space="preserve"><value>Показать отличающиеся байты вместо строк DTS</value></data>
+  <data name="Cmp_OnlyLeft" xml:space="preserve"><value>Раздел есть только в первом образе.</value></data>
+  <data name="Cmp_OnlyRight" xml:space="preserve"><value>Раздел есть только во втором образе.</value></data>
+  <data name="Cmp_DataSame" xml:space="preserve"><value>Данные совпадают.</value></data>
+  <data name="Cmp_BytesDiffer" xml:space="preserve"><value>Отличается байт: {0:N0}, участков: {1}</value></data>
   <data name="Dt_Header" xml:space="preserve"><value>Дерево устройств</value></data>
   <data name="Dt_Description" xml:space="preserve"><value>Деревья устройств открытого образа: разделы DTB и образы flat_dt внутри FIT (image.ub). Можно править исходный текст или только командную строку ядра; в FIT хэши пересчитываются.</value></data>
   <data name="Dt_Tree" xml:space="preserve"><value>Дерево:</value></data>

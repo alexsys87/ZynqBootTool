@@ -80,6 +80,7 @@ public static class Cli
         new DtsCommand(),
         new DtbCommand(),
         new BootargsCommand(),
+        new CompareCommand(),
     };
 
     public static string Version =>
