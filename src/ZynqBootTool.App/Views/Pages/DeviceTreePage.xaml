@@ -2,6 +2,7 @@
     x:Class="ZynqBootTool.App.Views.Pages.DeviceTreePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:editor="clr-namespace:ItbEditor.Controls"
     xmlns:loc="clr-namespace:ZynqBootTool.App.Localization"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}">
@@ -12,7 +13,9 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -38,8 +41,8 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center" Text="bootargs" FontFamily="Consolas" />
-            <ui:TextBox Grid.Column="1" FontFamily="Consolas" Text="{Binding Bootargs, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center" FontFamily="{StaticResource CodeFont}" Text="bootargs" />
+            <ui:TextBox Grid.Column="1" FontFamily="{StaticResource CodeFont}" Text="{Binding Bootargs, UpdateSourceTrigger=PropertyChanged}" />
             <ui:Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding ApplyBootargsCommand}" Content="{loc:Tr Dt_ApplyBootargs}" Icon="{ui:SymbolIcon Checkmark24}" />
         </Grid>
 
@@ -49,20 +52,36 @@
             <ui:Button Margin="0,0,6,6" Command="{Binding ImportCommand}" Content="{loc:Tr Dt_Import}" Icon="{ui:SymbolIcon ArrowImport24}" />
             <ui:Button Margin="0,0,6,6" Command="{Binding ExportDtsCommand}" Content="{loc:Tr Dt_ExportDts}" Icon="{ui:SymbolIcon ArrowExport24}" />
             <ui:Button Margin="0,0,6,6" Command="{Binding ExportDtbCommand}" Content="{loc:Tr Dt_ExportDtb}" Icon="{ui:SymbolIcon ArrowExport24}" />
+            <ui:Button Margin="0,0,6,6" Click="OnShowFind" Icon="{ui:SymbolIcon Search24}" ToolTip="{loc:Tr Dt_FindTip}" IsEnabled="{Binding HasTree}" />
             <TextBlock Margin="6,0,0,6" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{loc:Tr Dt_Modified}" Visibility="{Binding IsModified, Converter={StaticResource BoolToVisibility}}" />
         </WrapPanel>
 
-        <Grid Grid.Row="4">
-            <TextBox
-                x:Name="DtsBox"
-                AcceptsReturn="True"
-                AcceptsTab="True"
-                FontFamily="Consolas"
-                HorizontalScrollBarVisibility="Auto"
-                IsEnabled="{Binding HasTree}"
-                Text="{Binding DtsText, UpdateSourceTrigger=PropertyChanged}"
-                TextWrapping="NoWrap"
-                VerticalScrollBarVisibility="Auto" />
+        <!-- Find and replace (Ctrl+F, F3 / Shift+F3, Esc) -->
+        <Border
+            x:Name="FindBar"
+            Grid.Row="4"
+            Margin="0,0,0,6"
+            Padding="8"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            CornerRadius="6"
+            Visibility="Collapsed">
+            <WrapPanel>
+                <ui:TextBox x:Name="FindBox" Width="220" Margin="0,0,6,0" KeyDown="OnFindKeyDown" PlaceholderText="{loc:Tr Dt_FindPlaceholder}" />
+                <ui:Button Margin="0,0,6,0" Click="OnFindPrevious" Icon="{ui:SymbolIcon ArrowUp24}" ToolTip="Shift+F3" />
+                <ui:Button Margin="0,0,12,0" Click="OnFindNext" Icon="{ui:SymbolIcon ArrowDown24}" ToolTip="F3" />
+                <ui:TextBox x:Name="ReplaceBox" Width="220" Margin="0,0,6,0" KeyDown="OnReplaceKeyDown" PlaceholderText="{loc:Tr Dt_ReplacePlaceholder}" />
+                <ui:Button Margin="0,0,6,0" Click="OnReplace" Content="{loc:Tr Dt_Replace}" />
+                <ui:Button Margin="0,0,12,0" Click="OnReplaceAll" Content="{loc:Tr Dt_ReplaceAll}" />
+                <CheckBox x:Name="MatchCase" Margin="0,0,12,0" VerticalAlignment="Center" Content="{loc:Tr Dt_MatchCase}" />
+                <TextBlock x:Name="FindResult" Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource SecondaryText}" />
+                <ui:Button Click="OnCloseFind" Icon="{ui:SymbolIcon Dismiss24}" ToolTip="Esc" />
+            </WrapPanel>
+        </Border>
+
+        <Grid Grid.Row="5">
+            <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" IsEnabled="{Binding HasTree}">
+                <editor:CodeEditor x:Name="Code" />
+            </Border>
             <TextBlock
                 MaxWidth="460"
                 HorizontalAlignment="Center"
@@ -74,7 +93,18 @@
                 Visibility="{Binding HasTrees, Converter={StaticResource InverseBoolToVisibility}}" />
         </Grid>
 
-        <StackPanel Grid.Row="5" Margin="0,8,0,0">
+        <Grid Grid.Row="6" Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="0,0,16,0" Text="{Binding CheckSummary}" />
+            <TextBlock Grid.Column="1" Style="{StaticResource SecondaryText}" Text="{loc:Tr Dt_Keys}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="CaretText" Grid.Column="2" Margin="16,0,0,0" Style="{StaticResource SecondaryText}" />
+        </Grid>
+
+        <StackPanel Grid.Row="7" Margin="0,6,0,0">
             <ui:InfoBar
                 Margin="0,0,0,6"
                 IsClosable="True"
@@ -85,10 +115,24 @@
                 x:Name="DiagnosticsList"
                 MaxHeight="140"
                 ItemsSource="{Binding Diagnostics}"
+                KeyDown="OnDiagnosticKeyDown"
                 MouseDoubleClick="OnDiagnosticDoubleClick">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock FontFamily="Consolas" Text="{Binding Text}" TextWrapping="Wrap" />
+                        <TextBlock FontFamily="{StaticResource CodeFont}" Text="{Binding Text}" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsError}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>

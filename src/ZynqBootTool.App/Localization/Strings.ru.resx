@@ -130,6 +130,17 @@
   <data name="Dt_None" xml:space="preserve"><value>В открытом образе нет дерева устройств. Откройте образ с разделом DTB или FIT.</value></data>
   <data name="Dt_CompileFailed" xml:space="preserve"><value>В DTS есть ошибки (двойной щелчок по сообщению переводит к строке).</value></data>
   <data name="Dt_Imported" xml:space="preserve"><value>DTS загружен в редактор: проверьте его и нажмите «Скомпилировать и записать в образ».</value></data>
+  <data name="Dt_CheckOk" xml:space="preserve"><value>ошибок нет</value></data>
+  <data name="Dt_Caret" xml:space="preserve"><value>Стр {0}, стлб {1} · строк: {2}</value></data>
+  <data name="Dt_Keys" xml:space="preserve"><value>Ctrl+Пробел подсказки · F12 к определению · F8 след. ошибка · Ctrl+/ комментарий · Ctrl+F поиск · Ctrl+колесо масштаб</value></data>
+  <data name="Dt_FindTip" xml:space="preserve"><value>Найти и заменить (Ctrl+F)</value></data>
+  <data name="Dt_FindPlaceholder" xml:space="preserve"><value>Найти</value></data>
+  <data name="Dt_ReplacePlaceholder" xml:space="preserve"><value>Заменить на</value></data>
+  <data name="Dt_Replace" xml:space="preserve"><value>Заменить</value></data>
+  <data name="Dt_ReplaceAll" xml:space="preserve"><value>Заменить все</value></data>
+  <data name="Dt_MatchCase" xml:space="preserve"><value>Учитывать регистр</value></data>
+  <data name="Dt_NotFound" xml:space="preserve"><value>«{0}» не найдено</value></data>
+  <data name="Dt_Replaced" xml:space="preserve"><value>Заменено: {0}</value></data>
   <data name="Dt_Applied" xml:space="preserve"><value>{0}: дерево устройств обновлено. Сохраните образ, чтобы записать его.</value></data>
   <data name="Header_Title" xml:space="preserve"><value>Загрузочный заголовок</value></data>
   <data name="Header_KeySource" xml:space="preserve"><value>Источник ключа</value></data>

@@ -1,4 +1,5 @@
 using System.IO;
+using ZynqBootTool.App.ViewModels;
 using ZynqBootTool.App.Views;
 using ZynqBootTool.App.Views.Pages;
 
@@ -17,7 +18,7 @@ public static class SmokeTest
 
     public static string LogPath => Path.Combine(SettingsService.DataFolder, "smoke.log");
 
-    public static async Task<int> RunAsync(MainWindow window, AppearanceService appearance, ImageSession session, string? imageFile)
+    public static async Task<int> RunAsync(MainWindow window, AppearanceService appearance, ImageSession session, DeviceTreePageViewModel deviceTree, string? imageFile)
     {
         var log = new List<string>();
         void Step(string text) => log.Add($"{DateTime.Now:HH:mm:ss.fff} {text}");
@@ -40,6 +41,26 @@ public static class SmokeTest
                 await Task.Delay(500);
                 window.ShowPage(typeof(DeviceTreePage));
                 await Task.Delay(500);
+                if (deviceTree.HasTree)
+                {
+                    // The code editor gets the text, the live check finds a broken line, Revert restores it.
+                    string source = deviceTree.DtsText;
+                    deviceTree.DtsText = source + "\n/ { broken = <1 ;\n";
+                    var rows = await deviceTree.CheckAsync();
+                    if (rows is null || !rows.Any(r => r.IsError))
+                    {
+                        throw new InvalidOperationException("the DTS check did not report the broken line");
+                    }
+
+                    deviceTree.RevertCommand.Execute(null);
+                    await Task.Delay(300);
+                    if (deviceTree.DtsText != source || deviceTree.IsModified)
+                    {
+                        throw new InvalidOperationException("Revert did not restore the DTS text");
+                    }
+
+                    Step($"DTS editor: {deviceTree.Trees.Count} tree(s), check reported {rows.Count(r => r.IsError)} error(s)");
+                }
                 window.ShowPage(typeof(StructurePage));
                 await Task.Delay(400);
                 Step($"opened {Path.GetFileName(imageFile)}: {read.Image.Arch}, {read.Image.Partitions.Count} partitions");

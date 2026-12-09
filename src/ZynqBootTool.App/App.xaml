@@ -13,6 +13,8 @@
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="/Views/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- Font of the DTS editor (CodeEditor from ItbEditor looks it up by this key). -->
+            <FontFamily x:Key="CodeFont">Cascadia Mono, Consolas, Courier New</FontFamily>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

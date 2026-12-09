@@ -6,6 +6,8 @@
   <ItemGroup>
     <!-- UI -->
     <PackageVersion Include="WPF-UI" Version="4.3.0" />
+    <!-- Text editor of the DTS editor (CodeEditor from ItbEditor), MIT -->
+    <PackageVersion Include="AvalonEdit" Version="6.3.1.120" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
     <!-- Managed codecs (MIT) for FIT/uImage data: lzma, bzip2, zstd and lz4 -->

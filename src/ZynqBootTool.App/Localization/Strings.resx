@@ -130,6 +130,17 @@
   <data name="Dt_None" xml:space="preserve"><value>The open image has no device tree. Open an image with a DTB or FIT partition.</value></data>
   <data name="Dt_CompileFailed" xml:space="preserve"><value>The DTS has errors (double-click a message to go to its line).</value></data>
   <data name="Dt_Imported" xml:space="preserve"><value>DTS loaded into the editor: check it and press "Compile and put into the image".</value></data>
+  <data name="Dt_CheckOk" xml:space="preserve"><value>no errors</value></data>
+  <data name="Dt_Caret" xml:space="preserve"><value>Ln {0}, Col {1} · {2} lines</value></data>
+  <data name="Dt_Keys" xml:space="preserve"><value>Ctrl+Space completion · F12 definition · F8 next error · Ctrl+/ comment · Ctrl+F find · Ctrl+wheel zoom</value></data>
+  <data name="Dt_FindTip" xml:space="preserve"><value>Find and replace (Ctrl+F)</value></data>
+  <data name="Dt_FindPlaceholder" xml:space="preserve"><value>Find</value></data>
+  <data name="Dt_ReplacePlaceholder" xml:space="preserve"><value>Replace with</value></data>
+  <data name="Dt_Replace" xml:space="preserve"><value>Replace</value></data>
+  <data name="Dt_ReplaceAll" xml:space="preserve"><value>Replace all</value></data>
+  <data name="Dt_MatchCase" xml:space="preserve"><value>Match case</value></data>
+  <data name="Dt_NotFound" xml:space="preserve"><value>"{0}" not found</value></data>
+  <data name="Dt_Replaced" xml:space="preserve"><value>Replaced: {0}</value></data>
   <data name="Dt_Applied" xml:space="preserve"><value>{0}: device tree updated. Save the image to write it.</value></data>
   <data name="Header_Title" xml:space="preserve"><value>Boot header</value></data>
   <data name="Header_KeySource" xml:space="preserve"><value>Key source</value></data>

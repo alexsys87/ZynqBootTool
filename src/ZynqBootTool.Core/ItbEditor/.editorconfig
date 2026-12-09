@@ -1,13 +1,49 @@
-# Code taken unchanged from ItbEditor (see README.md here): keep it identical to the source
-# so updates are a plain copy, and don't apply this repository's code analyzers (CA/IDE) to it.
+# Code taken unchanged from ItbEditor (see src/ZynqBootTool.Core/ItbEditor/README.md): keep it identical to the
+# source so updates are a plain copy, and don't apply this repository's code analyzers (CA/IDE) to it.
 # Rules enabled by AnalysisLevel are listed one by one: a per-rule setting from the SDK's
 # global config would win over the bulk setting.
 [*.cs]
 dotnet_analyzer_diagnostic.severity = none
+dotnet_diagnostic.CA1001.severity = none
+dotnet_diagnostic.CA1050.severity = none
+dotnet_diagnostic.CA1051.severity = none
+dotnet_diagnostic.CA1062.severity = none
 dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1307.severity = none
+dotnet_diagnostic.CA1309.severity = none
 dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.CA1311.severity = none
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1720.severity = none
+dotnet_diagnostic.CA1805.severity = none
+dotnet_diagnostic.CA1806.severity = none
 dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1825.severity = none
 dotnet_diagnostic.CA1826.severity = none
+dotnet_diagnostic.CA1827.severity = none
+dotnet_diagnostic.CA1829.severity = none
+dotnet_diagnostic.CA1845.severity = none
+dotnet_diagnostic.CA1846.severity = none
+dotnet_diagnostic.CA1847.severity = none
+dotnet_diagnostic.CA1850.severity = none
+dotnet_diagnostic.CA1854.severity = none
+dotnet_diagnostic.CA1858.severity = none
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1860.severity = none
 dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1862.severity = none
+dotnet_diagnostic.CA1863.severity = none
+dotnet_diagnostic.CA1864.severity = none
+dotnet_diagnostic.CA1865.severity = none
+dotnet_diagnostic.CA1866.severity = none
+dotnet_diagnostic.CA1867.severity = none
+dotnet_diagnostic.CA1868.severity = none
+dotnet_diagnostic.CA1869.severity = none
+dotnet_diagnostic.CA1870.severity = none
+dotnet_diagnostic.CA2016.severity = none
+dotnet_diagnostic.CA2201.severity = none
+dotnet_diagnostic.CA2211.severity = none
+dotnet_diagnostic.CA2249.severity = none
+dotnet_diagnostic.CA2263.severity = none
 dotnet_diagnostic.CA5350.severity = none
 dotnet_diagnostic.CA5351.severity = none

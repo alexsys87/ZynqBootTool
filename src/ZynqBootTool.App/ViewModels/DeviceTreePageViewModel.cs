@@ -14,8 +14,16 @@ using InfoBarSeverity = Wpf.Ui.Controls.InfoBarSeverity;
 
 namespace ZynqBootTool.App.ViewModels;
 
-/// <summary>One compiler message; <see cref="Line"/> is 1-based (0 = unknown).</summary>
-public sealed record DiagnosticRow(int Line, string Text, bool IsError);
+/// <summary>One compiler message; <see cref="Line"/> and <see cref="Column"/> are 1-based (0 = unknown).</summary>
+public sealed record DiagnosticRow(int Line, int Column, DtsSeverity Severity, string Message, string Text)
+{
+    public bool IsError => Severity == DtsSeverity.Error;
+
+    public bool IsWarning => Severity == DtsSeverity.Warning;
+
+    public static DiagnosticRow From(DtsDiagnostic d) =>
+        new(d.Line, d.Column, d.Severity, d.Code is null ? d.Message : $"{d.Message} [{d.Code}]", d.ToString());
+}
 
 /// <summary>Device trees of the open image: DTS text editing, bootargs, import and export (DTS code from ItbEditor).</summary>
 public sealed partial class DeviceTreePageViewModel : LocalizedViewModel
@@ -79,8 +87,12 @@ public sealed partial class DeviceTreePageViewModel : LocalizedViewModel
     [ObservableProperty]
     private bool _isStatusOpen;
 
-    /// <summary>Raised to put the caret on a line of the DTS text (1-based).</summary>
-    public event EventHandler<int>? GoToLineRequested;
+    /// <summary>"✔ no problems" or the number of errors and warnings of the last check.</summary>
+    [ObservableProperty]
+    private string _checkSummary = "";
+
+    /// <summary>Raised to put the caret on a diagnostic in the DTS text.</summary>
+    public event EventHandler<DiagnosticRow>? GoToLineRequested;
 
     partial void OnSelectedTreeChanged(DeviceTreeLocation? value) => LoadSelected();
 
@@ -88,7 +100,7 @@ public sealed partial class DeviceTreePageViewModel : LocalizedViewModel
     {
         if (row is { Line: > 0 })
         {
-            GoToLineRequested?.Invoke(this, row.Line);
+            GoToLineRequested?.Invoke(this, row);
         }
     }
 
@@ -115,9 +127,53 @@ public sealed partial class DeviceTreePageViewModel : LocalizedViewModel
         OnPropertyChanged(nameof(HasNoTrees));
     }
 
+    /// <summary>
+    /// Compiles the text in the background (live check after a pause in typing). Returns null when the text changed
+    /// meanwhile; the result is also shown in <see cref="Diagnostics"/>.
+    /// </summary>
+    public async Task<IReadOnlyList<DiagnosticRow>?> CheckAsync()
+    {
+        string text = DtsText;
+        var original = _loadedDtb;
+        if (!HasTree || string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        IReadOnlyList<DtsDiagnostic> diagnostics;
+        try
+        {
+            diagnostics = (await Task.Run(() => DeviceTrees.Compile(text, original))).Diagnostics;
+        }
+        catch (Exception ex) when (ex is FdtException or InvalidOperationException or ArgumentException)
+        {
+            return null;
+        }
+
+        return text == DtsText ? ShowDiagnostics(diagnostics) : null;
+    }
+
+    private List<DiagnosticRow> ShowDiagnostics(IReadOnlyList<DtsDiagnostic> diagnostics)
+    {
+        var rows = diagnostics.Where(d => d.Severity != DtsSeverity.Info && d.File is null).Select(DiagnosticRow.From).ToList();
+        Diagnostics.Clear();
+        foreach (var r in rows)
+        {
+            Diagnostics.Add(r);
+        }
+
+        int errors = rows.Count(r => r.IsError);
+        int warnings = rows.Count(r => r.IsWarning);
+        CheckSummary = errors + warnings == 0
+            ? "✔ " + Loc.Get("Dt_CheckOk")
+            : string.Create(CultureInfo.CurrentCulture, $"✖ {errors}   ⚠ {warnings}");
+        return rows;
+    }
+
     private void LoadSelected()
     {
         Diagnostics.Clear();
+        CheckSummary = "";
         if (SelectedTree is not { } tree)
         {
             _loadedDtb = null;
@@ -158,12 +214,8 @@ public sealed partial class DeviceTreePageViewModel : LocalizedViewModel
             return;
         }
 
-        Diagnostics.Clear();
         var result = DeviceTrees.Compile(DtsText, _loadedDtb);
-        foreach (var d in result.Diagnostics)
-        {
-            Diagnostics.Add(new DiagnosticRow(d.Line, d.ToString(), d.Severity == DtsSeverity.Error));
-        }
+        ShowDiagnostics(result.Diagnostics);
 
         if (result.Dtb is null)
         {
